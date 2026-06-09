@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="ウミガメ調査">
+<title>ウミガメ調査アプリ</title>
+<style>
+:root {
+  --bg: #0a0f0d;
+  --bg2: #111a15;
+  --bg3: #182010;
+  --card: #141f17;
+  --border: rgba(80,160,100,0.18);
+  --border2: rgba(80,160,100,0.35);
+  --green: #3dbe6c;
+  --green2: #2a9050;
+  --green-dim: rgba(61,190,108,0.12);
+  --green-dim2: rgba(61,190,108,0.22);
+  --text: #e8f5ec;
+  --text2: #8fba9a;
+  --text3: #4a7a58;
+  --danger: #e05c5c;
+  --danger-bg: rgba(224,92,92,0.12);
+  --warning: #e0a030;
+  --warning-bg: rgba(224,160,48,0.12);
+  --radius: 14px;
+  --radius-sm: 8px;
+  --font: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; }
+
+/* SPLASH */
+#splash {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000;
+  transition: opacity .5s;
+}
+#splash .turtle { font-size: 64px; animation: float 2s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+#splash h1 { font-size: 22px; font-weight: 600; color: var(--green); margin: 16px 0 6px; letter-spacing: .05em; }
+#splash p { font-size: 13px; color: var(--text2); }
+
+/* LAYOUT */
+#app { display: flex; flex-direction: column; height: 100vh; max-width: 480px; margin: 0 auto; }
+
+/* TOP BAR */
+.topbar {
+  background: var(--bg2); border-bottom: 0.5px solid var(--border);
+  padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.topbar-title { font-size: 15px; font-weight: 600; color: var(--green); }
+.topbar-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.rec-badge {
+  background: var(--green-dim); border: 0.5px solid var(--border2);
+  color: var(--green); font-size: 11px; padding: 3px 8px; border-radius: 20px;
+}
+
+/* NAV */
+.nav {
+  display: flex; background: var(--bg2); border-top: 0.5px solid var(--border);
+  position: sticky; bottom: 0; z-index: 100;
+}
+.nav-btn {
+  flex: 1; padding: 10px 4px 12px; background: none; border: none;
+  color: var(--text3); font-size: 10px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: color .15s;
+}
+.nav-btn .nav-icon { font-size: 20px; }
+.nav-btn.active { color: var(--green); }
+.nav-btn.active .nav-icon { filter: drop-shadow(0 0 4px rgba(61,190,108,.5)); }
+
+/* PAGES */
+.page { display: none; flex: 1; overflow-y: auto; padding: 12px 12px 16px; }
+.page.active { display: block; }
+
+/* CARDS */
+.card {
+  background: var(--card); border: 0.5px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px;
+}
+.card-title {
+  font-size: 12px; font-weight: 600; color: var(--green); letter-spacing: .08em;
+  text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+}
+.card-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+/* FIELDS */
+.field { margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.label { font-size: 11px; color: var(--text2); margin-bottom: 5px; display: flex; align-items: center; gap: 4px; }
+.req { color: var(--danger); }
+input[type=text], input[type=number], input[type=time], input[type=date], select, textarea {
+  width: 100%; background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text); font-size: 15px;
+  padding: 9px 12px; font-family: var(--font);
+  -webkit-appearance: none; appearance: none;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--green2);
+  box-shadow: 0 0 0 2px rgba(61,190,108,.15);
+}
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a7a58' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+textarea { min-height: 64px; resize: vertical; line-height: 1.5; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* TIME ROW */
+.time-row { display: flex; gap: 6px; align-items: center; }
+.time-row input { flex: 1; }
+.now-btn {
+  background: var(--green-dim); border: 0.5px solid var(--border2);
+  color: var(--green); font-size: 12px; padding: 8px 10px; border-radius: var(--radius-sm);
+  white-space: nowrap; cursor: pointer; font-weight: 600;
+}
+.now-btn:active { background: var(--green-dim2); }
+
+/* STAGE GRID */
+.stage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stage-item .stage-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+
+/* CHECKBOX GROUP */
+.check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.check-item {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 10px;
+  cursor: pointer; font-size: 13px; color: var(--text);
+}
+.check-item input[type=checkbox] { display: none; }
+.check-box {
+  width: 18px; height: 18px; border-radius: 4px;
+  border: 1.5px solid var(--border2); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.check-item.checked { border-color: var(--green2); background: var(--green-dim); }
+.check-item.checked .check-box { background: var(--green); border-color: var(--green); }
+.check-item.checked .check-box::after { content: '✓'; font-size: 11px; color: #0a0f0d; font-weight: 700; }
+
+/* RADIO GROUP */
+.radio-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.radio-btn {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  color: var(--text2); font-size: 13px; padding: 7px 12px;
+  border-radius: 20px; cursor: pointer; transition: all .15s;
+}
+.radio-btn.active { background: var(--green-dim2); border-color: var(--green); color: var(--green); font-weight: 600; }
+
+/* MIC AREA */
+.mic-area {
+  position: sticky; bottom: 48px; background: var(--bg);
+  border-top: 0.5px solid var(--border); padding: 10px 12px;
+  margin: 0 -12px;
+}
+.mic-btn {
+  width: 100%; padding: 14px; font-size: 15px; font-weight: 600;
+  border-radius: var(--radius); border: 1px solid var(--border2);
+  background: var(--green-dim); color: var(--green);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  gap: 8px; transition: all .2s; letter-spacing: .03em;
+}
+.mic-btn.listening {
+  background: var(--danger-bg); border-color: var(--danger);
+  color: var(--danger); animation: micPulse 1.2s ease-in-out infinite;
+}
+@keyframes micPulse { 0%,100%{box-shadow:0 0 0 0 rgba(224,92,92,.3)} 50%{box-shadow:0 0 0 8px rgba(224,92,92,0)} }
+.mic-transcript { font-size: 12px; color: var(--text3); text-align: center; margin-top: 6px; min-height: 16px; }
+.save-btn {
+  width: 100%; padding: 14px; font-size: 15px; font-weight: 600;
+  border-radius: var(--radius); border: 1px solid var(--green2);
+  background: var(--green); color: #0a0f0d;
+  cursor: pointer; margin-top: 8px; letter-spacing: .03em;
+  transition: all .15s;
+}
+.save-btn:active { transform: scale(0.98); }
+
+/* RECORDS */
+.record-card {
+  background: var(--card); border: 0.5px solid var(--border);
+  border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px;
+}
+.record-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.record-species { font-size: 13px; font-weight: 600; color: var(--green); }
+.record-time { font-size: 11px; color: var(--text3); }
+.record-info { font-size: 12px; color: var(--text2); line-height: 1.7; }
+.record-type-badge {
+  font-size: 10px; padding: 2px 7px; border-radius: 10px; margin-left: 6px;
+  background: var(--warning-bg); color: var(--warning); border: 0.5px solid rgba(224,160,48,.3);
+}
+.record-type-badge.landing { background: var(--green-dim); color: var(--green); border-color: var(--border2); }
+
+/* GPS */
+.gps-display {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 12px; margin-top: 6px;
+  font-size: 12px; color: var(--green); font-family: monospace;
+  display: flex; align-items: center; gap: 8px;
+}
+.gps-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: gpsBlink 1.5s infinite; }
+@keyframes gpsBlink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+/* ENV PAGE */
+.env-summary {
+  background: var(--green-dim); border: 0.5px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 10px;
+  font-size: 12px; color: var(--green); line-height: 1.8;
+}
+
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.stat-card {
+  background: var(--card); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px; text-align: center;
+}
+.stat-num { font-size: 28px; font-weight: 700; color: var(--green); }
+.stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* HATCH PAGE */
+.link-badge {
+  background: var(--warning-bg); border: 0.5px solid rgba(224,160,48,.3);
+  color: var(--warning); font-size: 11px; padding: 4px 10px; border-radius: 20px;
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer; margin-top: 4px;
+}
+
+/* TAG NEW */
+.tag-new-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.tag-new-label { font-size: 12px; color: var(--text2); cursor: pointer; display: flex; align-items: center; gap: 6px; }
+
+/* DIVIDER */
+.divider { height: 0.5px; background: var(--border); margin: 12px 0; }
+
+/* TOAST */
+.toast {
+  position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-20px);
+  background: var(--green); color: #0a0f0d; font-size: 13px; font-weight: 600;
+  padding: 10px 20px; border-radius: 20px; z-index: 999;
+  opacity: 0; transition: all .3s; pointer-events: none; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* EMPTY */
+.empty { text-align: center; padding: 3rem 1rem; color: var(--text3); font-size: 14px; }
+.empty .e-icon { font-size: 40px; margin-bottom: 12px; opacity: .4; }
+
+/* EXPORT BTN */
+.export-btn {
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  color: var(--green); font-size: 12px; padding: 7px 12px;
+  border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 5px;
+}
+
+/* HATCH COUNT TABLE */
+.hatch-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.hatch-table th { color: var(--text3); font-size: 11px; font-weight: 500; padding: 4px 6px; text-align: left; border-bottom: 0.5px solid var(--border); }
+.hatch-table td { padding: 6px 6px; border-bottom: 0.5px solid var(--border); }
+.hatch-table td input { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 6px; color: var(--text); font-size: 14px; padding: 6px 8px; width: 100%; text-align: right; }
+.hatch-total { color: var(--green); font-weight: 600; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="turtle">🐢</div>
+  <h1>ウミガメ上陸調査</h1>
+  <p>屋久島 日本うみがめ協議会</p>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<div id="app">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">🐢 上陸調査</div>
+      <div class="topbar-sub" id="topbar-date">--</div>
+    </div>
+    <div class="topbar-right">
+      <div class="rec-badge" id="rec-badge">0 件</div>
+      <button class="export-btn" onclick="exportCSV()">⬇ CSV</button>
+    </div>
+  </div>
+
+  <!-- PAGE: 上陸調査 -->
+  <div class="page active" id="page-landing">
+
+    <!-- 基本情報 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>基本情報</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">調査日 <span class="req">*</span></div>
+          <input type="date" id="l-date">
+        </div>
+        <div class="field">
+          <div class="label">記録者</div>
+          <input type="text" id="l-recorder" placeholder="氏名">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">浜 <span class="req">*</span></div>
+          <select id="l-beach" onchange="updateZone()">
+            <option value="">選択</option>
+            <option>前浜</option>
+            <option>いなか浜</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="label">地区 <span class="req">*</span></div>
+          <select id="l-zone">
+            <option value="">選択</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">種類 <span class="req">*</span></div>
+        <div class="radio-group" id="species-group">
+          <div class="radio-btn" onclick="setRadio('species-group',this,'l-species','アカウミガメ')">アカウミガメ</div>
+          <div class="radio-btn" onclick="setRadio('species-group',this,'l-species','アオウミガメ')">アオウミガメ</div>
+        </div>
+        <input type="hidden" id="l-species">
+      </div>
+    </div>
+
+    <!-- 行動ステージ -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>行動ステージ時刻</div>
+      <div class="stage-grid">
+        <div class="stage-item">
+          <div class="stage-label">🌊 上陸</div>
+          <div class="time-row">
+            <input type="time" id="t-landing">
+            <button class="now-btn" onclick="setNow('t-landing')">今</button>
+          </div>
+        </div>
+        <div class="stage-item">
+          <div class="stage-label">⛏ 穴掘り</div>
+          <div class="time-row">
+            <input type="time" id="t-digging">
+            <button class="now-btn" onclick="setNow('t-digging')">今</button>
+          </div>
+        </div>
+        <div class="stage-item">
+          <div class="stage-label">🥚 産卵開始</div>
+          <div class="time-row">
+            <input type="time" id="t-laying">
+            <button class="now-btn" onclick="setNow('t-laying','gps')">今+GPS</button>
+          </div>
+        </div>
+        <div class="stage-item">
+          <div class="stage-label">🏖 穴埋め</div>
+          <div class="time-row">
+            <input type="time" id="t-covering">
+            <button class="now-btn" onclick="setNow('t-covering')">今</button>
+          </div>
+        </div>
+        <div class="stage-item" style="grid-column:1/-1">
+          <div class="stage-label">🌊 帰海</div>
+          <div class="time-row">
+            <input type="time" id="t-return" style="max-width:180px">
+            <button class="now-btn" onclick="setNow('t-return')">今</button>
+          </div>
+        </div>
+      </div>
+      <!-- GPS表示 -->
+      <div id="gps-display" style="display:none" class="gps-display">
+        <span class="gps-dot"></span>
+        <span id="gps-text">--</span>
+      </div>
+      <div id="gps-addr" style="font-size:11px;color:var(--text3);margin-top:4px;display:none"></div>
+    </div>
+
+    <!-- タグ情報 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>タグ情報</div>
+      <div class="field">
+        <div class="label">インコネルタグ番号</div>
+        <input type="text" id="l-inconel" placeholder="例: A12345">
+        <div class="field" style="margin-top:6px">
+          <div class="label">装着部位</div>
+          <select id="l-inconel-site">
+            <option>左後足（通常）</option>
+            <option>右後足</option>
+            <option>左前足</option>
+            <option>右前足</option>
+            <option>装着不可</option>
+          </select>
+        </div>
+        <label class="tag-new-label">
+          <input type="checkbox" id="inconel-new" onchange="toggleCheckStyle(this)">
+          <span id="inconel-new-box" style="width:18px;height:18px;border-radius:4px;border:1.5px solid var(--border2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"></span>
+          新規装着
+        </label>
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <div class="label">PITタグ番号</div>
+        <input type="text" id="l-pit" placeholder="例: 999XXXXXXXXX">
+        <div class="field" style="margin-top:6px">
+          <div class="label">装着部位</div>
+          <select id="l-pit-site">
+            <option>左前足（通常）</option>
+            <option>右前足</option>
+            <option>左後足</option>
+            <option>右後足</option>
+            <option>装着不可</option>
+          </select>
+        </div>
+        <label class="tag-new-label">
+          <input type="checkbox" id="pit-new" onchange="toggleCheckStyle(this)">
+          <span id="pit-new-box" style="width:18px;height:18px;border-radius:4px;border:1.5px solid var(--border2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"></span>
+          新規装着
+        </label>
+      </div>
+    </div>
+
+    <!-- 計測 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>甲羅計測</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">甲長 (cm)</div>
+          <input type="number" id="l-length" placeholder="例: 82.5" step="0.1">
+        </div>
+        <div class="field">
+          <div class="label">甲幅 (cm)</div>
+          <input type="number" id="l-width" placeholder="例: 74.0" step="0.1">
+        </div>
+      </div>
+    </div>
+
+    <!-- 欠損 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>部位の欠損</div>
+      <div class="check-grid">
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-lf"><span class="check-box"></span>左前足
+        </label>
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-rf"><span class="check-box"></span>右前足
+        </label>
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-lh"><span class="check-box"></span>左後足
+        </label>
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-rh"><span class="check-box"></span>右後足
+        </label>
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-shell"><span class="check-box"></span>甲羅損傷
+        </label>
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-other"><span class="check-box"></span>その他
+        </label>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <div class="label">特記事項</div>
+        <textarea id="l-defect-note" placeholder="欠損箇所の詳細など"></textarea>
+      </div>
+    </div>
+
+    <!-- 備考 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>備考</div>
+      <textarea id="l-memo" placeholder="その他気づいたことなど"></textarea>
+    </div>
+
+    <!-- 音声 & 保存 -->
+    <div class="mic-area">
+      <button class="mic-btn" id="mic-btn" onclick="toggleMic()">
+        <span id="mic-icon">🎤</span>
+        <span id="mic-label">音声入力（ハンズフリー）</span>
+      </button>
+      <div class="mic-transcript" id="transcript">「上陸 今の時間」「産卵 今の時間」など話しかけてください</div>
+      <button class="save-btn" onclick="saveLanding()">✓ 上陸記録を保存</button>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- PAGE: 孵化調査 -->
+  <div class="page" id="page-hatch">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>孵化調査基本情報</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">調査日 <span class="req">*</span></div>
+          <input type="date" id="h-date">
+        </div>
+        <div class="field">
+          <div class="label">記録者</div>
+          <input type="text" id="h-recorder" placeholder="氏名">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">浜</div>
+          <select id="h-beach" onchange="updateHatchZone()">
+            <option value="">選択</option>
+            <option>前浜</option>
+            <option>いなか浜</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="label">地区</div>
+          <select id="h-zone"><option value="">選択</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">種類</div>
+        <div class="radio-group" id="h-species-group">
+          <div class="radio-btn" onclick="setRadio('h-species-group',this,'h-species','アカウミガメ')">アカウミガメ</div>
+          <div class="radio-btn" onclick="setRadio('h-species-group',this,'h-species','アオウミガメ')">アオウミガメ</div>
+        </div>
+        <input type="hidden" id="h-species">
+      </div>
+    </div>
+
+    <!-- 産卵巣情報 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>産卵巣情報</div>
+      <div class="field">
+        <div class="label">産卵確認日</div>
+        <input type="date" id="h-laying-date">
+      </div>
+      <div class="field">
+        <div class="label">産卵推定日</div>
+        <input type="date" id="h-est-date">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">インコネルNo.</div>
+          <input type="text" id="h-inconel" placeholder="例: A12345">
+        </div>
+        <div class="field">
+          <div class="label">PITタグNo.</div>
+          <input type="text" id="h-pit" placeholder="例: 999XXXXX">
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">産卵巣位置（基点からの距離 m）</div>
+        <input type="number" id="h-nest-dist" placeholder="例: 12.5" step="0.1">
+      </div>
+      <div class="field">
+        <div class="label">GPS座標（産卵時記録）</div>
+        <input type="text" id="h-nest-gps" placeholder="例: 30.3456, 130.6789" readonly style="color:var(--green)">
+      </div>
+    </div>
+
+    <!-- ハッチアウト状況 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>ハッチアウト状況</div>
+      <div class="field">
+        <div class="label">ハッチアウト確認日</div>
+        <input type="date" id="h-hatch-date">
+      </div>
+      <div class="field">
+        <div class="label">最終確認・発掘日</div>
+        <input type="date" id="h-final-date">
+      </div>
+      <div class="field">
+        <div class="label">ハッチアウト状況</div>
+        <div class="check-grid">
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-success"><span class="check-box"></span>孵化成功
+          </label>
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-partial"><span class="check-box"></span>一部出ていた
+          </label>
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-half"><span class="check-box"></span>半分以上出ていた
+          </label>
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-none"><span class="check-box"></span>孵化なし
+          </label>
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-predated"><span class="check-box"></span>捕食被害
+          </label>
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-washed"><span class="check-box"></span>波による流失
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 発掘調査 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>発掘調査（卵の計測）</div>
+      <table class="hatch-table">
+        <tr>
+          <th>区分</th><th>記号</th><th>数（個）</th>
+        </tr>
+        <tr>
+          <td style="color:var(--green)">孵化成功</td>
+          <td style="color:var(--text2)">a</td>
+          <td><input type="number" id="egg-a" placeholder="0" min="0" oninput="calcHatch()"></td>
+        </tr>
+        <tr>
+          <td>死亡胚</td>
+          <td style="color:var(--text2)">b</td>
+          <td><input type="number" id="egg-b" placeholder="0" min="0" oninput="calcHatch()"></td>
+        </tr>
+        <tr>
+          <td>未発生卵</td>
+          <td style="color:var(--text2)">c</td>
+          <td><input type="number" id="egg-c" placeholder="0" min="0" oninput="calcHatch()"></td>
+        </tr>
+        <tr>
+          <td>破損卵</td>
+          <td style="color:var(--text2)">d</td>
+          <td><input type="number" id="egg-d" placeholder="0" min="0" oninput="calcHatch()"></td>
+        </tr>
+        <tr>
+          <td>残存卵</td>
+          <td style="color:var(--text2)">e</td>
+          <td><input type="number" id="egg-e" placeholder="0" min="0" oninput="calcHatch()"></td>
+        </tr>
+        <tr style="border-top: 1px solid var(--border2)">
+          <td class="hatch-total">合計</td>
+          <td style="color:var(--text2)">—</td>
+          <td class="hatch-total" id="egg-total" style="padding:6px">0</td>
+        </tr>
+      </table>
+      <div style="margin-top:10px;padding:10px 12px;background:var(--green-dim);border-radius:var(--radius-sm);font-size:13px;display:flex;justify-content:space-between;align-items:center">
+        <span style="color:var(--text2)">孵化率</span>
+        <span style="color:var(--green);font-weight:700;font-size:18px" id="hatch-rate">-- %</span>
+      </div>
+    </div>
+
+    <!-- 備考 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>備考・特記事項</div>
+      <textarea id="h-memo" placeholder="その他気づいたことなど（天候、捕食者の痕跡など）"></textarea>
+    </div>
+
+    <div style="padding: 0 0 16px">
+      <button class="save-btn" onclick="saveHatch()">✓ 孵化記録を保存</button>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- PAGE: 環境データ -->
+  <div class="page" id="page-env">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>気象データ</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">日付</div>
+          <input type="date" id="e-date">
+        </div>
+        <div class="field">
+          <div class="label">天気</div>
+          <select id="e-weather">
+            <option value="">選択</option>
+            <option>晴れ</option><option>曇り</option><option>小雨</option>
+            <option>雨</option><option>霧</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">風向き</div>
+          <select id="e-wind">
+            <option value="">選択</option>
+            <option>北</option><option>北東</option><option>東</option><option>南東</option>
+            <option>南</option><option>南西</option><option>西</option><option>北西</option>
+            <option>無風</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="label">波の高さ (m)</div>
+          <input type="number" id="e-wave" placeholder="例: 0.5" step="0.1">
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">月齢</div>
+        <input type="number" id="e-moon" placeholder="例: 14" min="0" max="29" step="0.5">
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>潮汐データ</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">満潮時刻</div>
+          <input type="time" id="e-hightide">
+        </div>
+        <div class="field">
+          <div class="label">干潮時刻</div>
+          <input type="time" id="e-lowtide">
+        </div>
+      </div>
+    </div>
+    <div style="padding:0 0 16px">
+      <button class="save-btn" onclick="saveEnv()">✓ 環境データを保存</button>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- PAGE: 記録一覧 -->
+  <div class="page" id="page-records">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-landing">0</div>
+        <div class="stat-label">上陸記録</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-hatch">0</div>
+        <div class="stat-label">孵化記録</div>
+      </div>
+    </div>
+    <div id="records-container">
+      <div class="empty"><div class="e-icon">🐢</div>まだ記録がありません</div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <button class="nav-btn active" onclick="switchPage('landing',this)">
+      <span class="nav-icon">🌊</span>上陸調査
+    </button>
+    <button class="nav-btn" onclick="switchPage('hatch',this)">
+      <span class="nav-icon">🥚</span>孵化調査
+    </button>
+    <button class="nav-btn" onclick="switchPage('env',this)">
+      <span class="nav-icon">🌤</span>環境
+    </button>
+    <button class="nav-btn" onclick="switchPage('records',this)">
+      <span class="nav-icon">📋</span>記録一覧
+    </button>
+  </nav>
+</div>
+
+<script>
+// ===== STATE =====
+const zones = { '前浜': ['F地区','E地区','川口'], 'いなか浜': ['A地区','B地区','C1','C2','D地区'] };
+let records = JSON.parse(localStorage.getItem('umigame_records') || '[]');
+let envData = JSON.parse(localStorage.getItem('umigame_env') || '{}');
+let recognition = null;
+let isListening = false;
+let currentGPS = null;
+
+// ===== INIT =====
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('splash').style.opacity = '0';
+    setTimeout(() => document.getElementById('splash').style.display = 'none', 500);
+  }, 1800);
+
+  const today = new Date();
+  const dateStr = today.toISOString().split('T')[0];
+  document.getElementById('l-date').value = dateStr;
+  document.getElementById('h-date').value = dateStr;
+  document.getElementById('e-date').value = dateStr;
+  document.getElementById('topbar-date').textContent =
+    today.toLocaleDateString('ja-JP', {year:'numeric',month:'long',day:'numeric',weekday:'short'});
+
+  updateRecBadge();
+  initSpeech();
+});
+
+// ===== NAVIGATION =====
+function switchPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  const titles = { landing:'🌊 上陸調査', hatch:'🥚 孵化調査', env:'🌤 環境データ', records:'📋 記録一覧' };
+  document.getElementById('topbar-title').textContent = titles[id] || '';
+  if (id === 'records') renderRecords();
+}
+
+// ===== ZONE =====
+function updateZone() {
+  const beach = document.getElementById('l-beach').value;
+  fillZoneSelect('l-zone', beach);
+}
+function updateHatchZone() {
+  const beach = document.getElementById('h-beach').value;
+  fillZoneSelect('h-zone', beach);
+}
+function fillZoneSelect(selectId, beach) {
+  const sel = document.getElementById(selectId);
+  sel.innerHTML = '<option value="">選択</option>';
+  if (zones[beach]) zones[beach].forEach(z => {
+    const o = document.createElement('option'); o.value = z; o.textContent = z; sel.appendChild(o);
+  });
+}
+
+// ===== TIME & GPS =====
+function setNow(id, withGPS) {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById(id).value = hh + ':' + mm;
+  if (withGPS) getGPS();
+}
+
+function getGPS() {
+  if (!navigator.geolocation) { showToast('GPS非対応デバイスです'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude.toFixed(6);
+    const lon = pos.coords.longitude.toFixed(6);
+    currentGPS = { lat, lon };
+    document.getElementById('gps-text').textContent = lat + ', ' + lon;
+    document.getElementById('gps-display').style.display = 'flex';
+    document.getElementById('gps-addr').style.display = 'block';
+    document.getElementById('gps-addr').textContent = '精度: ±' + Math.round(pos.coords.accuracy) + 'm';
+    if (document.getElementById('h-nest-gps').value === '') {
+      document.getElementById('h-nest-gps').value = lat + ', ' + lon;
+    }
+    showToast('📍 GPS取得: ' + lat + ', ' + lon);
+  }, () => showToast('GPS取得に失敗しました'), { enableHighAccuracy: true, timeout: 10000 });
+}
+
+// ===== RADIO =====
+function setRadio(groupId, el, inputId, val) {
+  document.querySelectorAll('#' + groupId + ' .radio-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(inputId).value = val;
+}
+
+// ===== CHECKBOX =====
+function toggleCheck(label) {
+  const cb = label.querySelector('input[type=checkbox]');
+  cb.checked = !cb.checked;
+  label.classList.toggle('checked', cb.checked);
+}
+function toggleCheckStyle(cb) {
+  const box = document.getElementById(cb.id + '-box');
+  if (!box) return;
+  if (cb.checked) {
+    box.style.background = 'var(--green)'; box.style.borderColor = 'var(--green)';
+    box.textContent = '✓'; box.style.color = '#0a0f0d'; box.style.fontSize = '11px'; box.style.fontWeight = '700';
+  } else {
+    box.style.background = ''; box.style.borderColor = 'var(--border2)'; box.textContent = '';
+  }
+}
+
+// ===== HATCH CALC =====
+function calcHatch() {
+  const a = parseInt(document.getElementById('egg-a').value) || 0;
+  const b = parseInt(document.getElementById('egg-b').value) || 0;
+  const c = parseInt(document.getElementById('egg-c').value) || 0;
+  const d = parseInt(document.getElementById('egg-d').value) || 0;
+  const e = parseInt(document.getElementById('egg-e').value) || 0;
+  const total = a + b + c + d + e;
+  document.getElementById('egg-total').textContent = total;
+  const rate = total > 0 ? ((a / total) * 100).toFixed(1) : '--';
+  document.getElementById('hatch-rate').textContent = rate + (rate !== '--' ? ' %' : '');
+}
+
+// ===== SAVE =====
+function saveLanding() {
+  const beach = document.getElementById('l-beach').value;
+  const species = document.getElementById('l-species').value;
+  if (!beach || !species) { showToast('⚠ 浜と種類は必須です'); return; }
+  const rec = {
+    id: Date.now(), type: 'landing',
+    date: document.getElementById('l-date').value,
+    recorder: document.getElementById('l-recorder').value,
+    beach, zone: document.getElementById('l-zone').value,
+    species,
+    times: {
+      landing: document.getElementById('t-landing').value,
+      digging: document.getElementById('t-digging').value,
+      laying: document.getElementById('t-laying').value,
+      covering: document.getElementById('t-covering').value,
+      return: document.getElementById('t-return').value
+    },
+    gps: currentGPS,
+    inconel: document.getElementById('l-inconel').value,
+    inconelSite: document.getElementById('l-inconel-site').value,
+    inconelNew: document.getElementById('inconel-new').checked,
+    pit: document.getElementById('l-pit').value,
+    pitSite: document.getElementById('l-pit-site').value,
+    pitNew: document.getElementById('pit-new').checked,
+    length: document.getElementById('l-length').value,
+    width: document.getElementById('l-width').value,
+    defects: {
+      lf: document.getElementById('d-lf').checked,
+      rf: document.getElementById('d-rf').checked,
+      lh: document.getElementById('d-lh').checked,
+      rh: document.getElementById('d-rh').checked,
+      shell: document.getElementById('d-shell').checked,
+      other: document.getElementById('d-other').checked
+    },
+    defectNote: document.getElementById('l-defect-note').value,
+    memo: document.getElementById('l-memo').value
+  };
+  records.push(rec);
+  saveToStorage();
+  updateRecBadge();
+  showToast('🐢 上陸記録を保存しました！');
+  currentGPS = null;
+  document.getElementById('gps-display').style.display = 'none';
+}
+
+function saveHatch() {
+  const rec = {
+    id: Date.now(), type: 'hatch',
+    date: document.getElementById('h-date').value,
+    recorder: document.getElementById('h-recorder').value,
+    beach: document.getElementById('h-beach').value,
+    zone: document.getElementById('h-zone').value,
+    species: document.getElementById('h-species').value,
+    layingDate: document.getElementById('h-laying-date').value,
+    estDate: document.getElementById('h-est-date').value,
+    inconel: document.getElementById('h-inconel').value,
+    pit: document.getElementById('h-pit').value,
+    nestDist: document.getElementById('h-nest-dist').value,
+    nestGPS: document.getElementById('h-nest-gps').value,
+    hatchDate: document.getElementById('h-hatch-date').value,
+    finalDate: document.getElementById('h-final-date').value,
+    status: {
+      success: document.getElementById('hc-success').checked,
+      partial: document.getElementById('hc-partial').checked,
+      half: document.getElementById('hc-half').checked,
+      none: document.getElementById('hc-none').checked,
+      predated: document.getElementById('hc-predated').checked,
+      washed: document.getElementById('hc-washed').checked
+    },
+    eggs: {
+      a: document.getElementById('egg-a').value || 0,
+      b: document.getElementById('egg-b').value || 0,
+      c: document.getElementById('egg-c').value || 0,
+      d: document.getElementById('egg-d').value || 0,
+      e: document.getElementById('egg-e').value || 0
+    },
+    memo: document.getElementById('h-memo').value
+  };
+  records.push(rec);
+  saveToStorage();
+  updateRecBadge();
+  showToast('🥚 孵化記録を保存しました！');
+}
+
+function saveEnv() {
+  envData = {
+    date: document.getElementById('e-date').value,
+    weather: document.getElementById('e-weather').value,
+    wind: document.getElementById('e-wind').value,
+    wave: document.getElementById('e-wave').value,
+    moon: document.getElementById('e-moon').value,
+    hightide: document.getElementById('e-hightide').value,
+    lowtide: document.getElementById('e-lowtide').value
+  };
+  localStorage.setItem('umigame_env', JSON.stringify(envData));
+  showToast('🌤 環境データを保存しました！');
+}
+
+function saveToStorage() {
+  localStorage.setItem('umigame_records', JSON.stringify(records));
+}
+
+// ===== RENDER RECORDS =====
+function renderRecords() {
+  const container = document.getElementById('records-container');
+  const landings = records.filter(r => r.type === 'landing');
+  const hatches = records.filter(r => r.type === 'hatch');
+  document.getElementById('stat-landing').textContent = landings.length;
+  document.getElementById('stat-hatch').textContent = hatches.length;
+  updateRecBadge();
+
+  if (records.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="e-icon">🐢</div>まだ記録がありません</div>';
+    return;
+  }
+  const sorted = [...records].sort((a, b) => b.id - a.id);
+  container.innerHTML = sorted.map(r => {
+    if (r.type === 'landing') {
+      return `<div class="record-card">
+        <div class="record-head">
+          <span class="record-species">${r.species || '種類不明'}<span class="record-type-badge landing">上陸</span></span>
+          <span class="record-time">${r.date}</span>
+        </div>
+        <div class="record-info">
+          📍 ${r.beach} ${r.zone}<br>
+          🕐 上陸: ${r.times.landing||'--'} / 産卵: ${r.times.laying||'--'} / 帰海: ${r.times.return||'--'}<br>
+          ${r.inconel ? '🏷 インコネル: ' + r.inconel + (r.inconelNew?' (新規)':'') + '<br>' : ''}
+          ${r.pit ? '🔖 PIT: ' + r.pit + (r.pitNew?' (新規)':'') + '<br>' : ''}
+          ${r.length ? '📏 甲長: ' + r.length + 'cm / 甲幅: ' + r.width + 'cm<br>' : ''}
+          ${r.gps ? '📡 GPS: ' + r.gps.lat + ', ' + r.gps.lon : ''}
+        </div>
+      </div>`;
+    } else {
+      const total = ['a','b','c','d','e'].reduce((s,k) => s + (parseInt(r.eggs[k])||0), 0);
+      const rate = total > 0 ? ((parseInt(r.eggs.a)/total)*100).toFixed(1) + '%' : '--';
+      return `<div class="record-card">
+        <div class="record-head">
+          <span class="record-species">${r.species||'種類不明'}<span class="record-type-badge">孵化</span></span>
+          <span class="record-time">${r.date}</span>
+        </div>
+        <div class="record-info">
+          📍 ${r.beach} ${r.zone}<br>
+          🥚 孵化成功: ${r.eggs.a}個 / 合計: ${total}個<br>
+          📊 孵化率: ${rate}<br>
+          ${r.nestGPS ? '📡 産卵巣GPS: ' + r.nestGPS : ''}
+        </div>
+      </div>`;
+    }
+  }).join('');
+}
+
+function updateRecBadge() {
+  document.getElementById('rec-badge').textContent = records.length + ' 件';
+}
+
+// ===== CSV EXPORT =====
+function exportCSV() {
+  if (records.length === 0) { showToast('記録がありません'); return; }
+  const rows = [['種別','日付','記録者','浜','地区','種類','上陸時刻','穴掘り時刻','産卵開始時刻','穴埋め時刻','帰海時刻','GPS緯度','GPS経度','インコネルNo','インコネル部位','インコネル新規','PITNo','PIT部位','PIT新規','甲長(cm)','甲幅(cm)','欠損:左前足','欠損:右前足','欠損:左後足','欠損:右後足','甲羅損傷','産卵確認日','産卵推定日','ハッチアウト日','孵化成功数a','死亡胚数b','未発生卵c','破損卵d','残存卵e','孵化率','備考'].join(',')];
+  records.forEach(r => {
+    if (r.type === 'landing') {
+      const total = 0, rate = '';
+      rows.push(['上陸', r.date, r.recorder, r.beach, r.zone, r.species,
+        r.times.landing, r.times.digging, r.times.laying, r.times.covering, r.times.return,
+        r.gps ? r.gps.lat : '', r.gps ? r.gps.lon : '',
+        r.inconel, r.inconelSite, r.inconelNew?'新規':'確認',
+        r.pit, r.pitSite, r.pitNew?'新規':'確認',
+        r.length, r.width,
+        r.defects?.lf?'○':'', r.defects?.rf?'○':'', r.defects?.lh?'○':'', r.defects?.rh?'○':'', r.defects?.shell?'○':'',
+        '','','','','','','','','', r.memo].join(','));
+    } else {
+      const t = ['a','b','c','d','e'].reduce((s,k)=>s+(parseInt(r.eggs[k])||0),0);
+      const rt = t>0?((parseInt(r.eggs.a)/t)*100).toFixed(1)+'%':'';
+      rows.push(['孵化', r.date, r.recorder, r.beach, r.zone, r.species,
+        '','','','','','','',
+        r.inconel,'','',r.pit,'','','','','','','','',
+        r.layingDate, r.estDate, r.hatchDate,
+        r.eggs.a, r.eggs.b, r.eggs.c, r.eggs.d, r.eggs.e, rt, r.memo].join(','));
+    }
+  });
+  const csv = '\uFEFF' + rows.join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'umigame_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+  showToast('📥 CSVを出力しました');
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== VOICE =====
+function initSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { document.getElementById('mic-btn').style.opacity = '.4'; return; }
+  recognition = new SR();
+  recognition.lang = 'ja-JP';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.onresult = e => {
+    const text = e.results[0][0].transcript;
+    document.getElementById('transcript').textContent = '「' + text + '」';
+    parseVoice(text);
+    isListening = false; updateMicBtn();
+  };
+  recognition.onend = () => { isListening = false; updateMicBtn(); };
+  recognition.onerror = () => {
+    isListening = false; updateMicBtn();
+    document.getElementById('transcript').textContent = '音声認識エラー。もう一度お試しください';
+  };
+}
+
+function toggleMic() {
+  if (!recognition) return;
+  if (isListening) { recognition.stop(); isListening = false; updateMicBtn(); }
+  else { recognition.start(); isListening = true; updateMicBtn(); document.getElementById('transcript').textContent = '🎤 聞いています...'; }
+}
+
+function updateMicBtn() {
+  const btn = document.getElementById('mic-btn');
+  const lbl = document.getElementById('mic-label');
+  const ico = document.getElementById('mic-icon');
+  if (isListening) { btn.classList.add('listening'); lbl.textContent = '録音中... タップで停止'; ico.textContent = '⏹'; }
+  else { btn.classList.remove('listening'); lbl.textContent = '音声入力（ハンズフリー）'; ico.textContent = '🎤'; }
+}
+
+function parseVoice(text) {
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+  // 種類
+  if (/アカウミガメ/.test(text)) {
+    document.querySelectorAll('#species-group .radio-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('#species-group .radio-btn')[0].classList.add('active');
+    document.getElementById('l-species').value = 'アカウミガメ';
+  }
+  if (/アオウミガメ/.test(text)) {
+    document.querySelectorAll('#species-group .radio-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('#species-group .radio-btn')[1].classList.add('active');
+    document.getElementById('l-species').value = 'アオウミガメ';
+  }
+
+  // 浜・地区
+  if (/前浜/.test(text)) { document.getElementById('l-beach').value = '前浜'; updateZone(); }
+  if (/いなか浜/.test(text)) { document.getElementById('l-beach').value = 'いなか浜'; updateZone(); }
+  ['F地区','E地区','川口','A地区','B地区','C1','C2','D地区'].forEach(z => {
+    if (text.includes(z)) document.getElementById('l-zone').value = z;
+  });
+
+  // 時刻（「今の時間」「現在時刻」）
+  const isNow = /今の時間|現在時刻|いまの時間|今時間/.test(text);
+  if (isNow) {
+    const map = [
+      {kw:/上陸/, id:'t-landing'},
+      {kw:/穴掘り|あなほり/, id:'t-digging'},
+      {kw:/産卵|さんらん/, id:'t-laying', gps:true},
+      {kw:/穴埋め|あなうめ/, id:'t-covering'},
+      {kw:/帰海|きかい|かいき/, id:'t-return'}
+    ];
+    let hit = false;
+    map.forEach(m => {
+      if (m.kw.test(text)) {
+        document.getElementById(m.id).value = hhmm;
+        if (m.gps) getGPS();
+        hit = true;
+      }
+    });
+    if (!hit) { document.getElementById('t-landing').value = hhmm; }
+    showToast('🕐 ' + hhmm + ' を記録');
+  }
+
+  // タグ番号
+  const pitMatch = text.match(/ピット(?:タグ)?[はが番号]*\s*([0-9A-Za-z]+)/);
+  if (pitMatch) { document.getElementById('l-pit').value = pitMatch[1]; showToast('PIT: ' + pitMatch[1]); }
+  const inconelMatch = text.match(/インコネル(?:タグ)?[はが番号]*\s*([A-Za-z0-9]+)/);
+  if (inconelMatch) { document.getElementById('l-inconel').value = inconelMatch[1]; showToast('インコネル: ' + inconelMatch[1]); }
+
+  // 計測
+  const lenMatch = text.match(/甲長\s*([0-9.]+)/);
+  if (lenMatch) { document.getElementById('l-length').value = lenMatch[1]; }
+  const widMatch = text.match(/甲幅\s*([0-9.]+)/);
+  if (widMatch) { document.getElementById('l-width').value = widMatch[1]; }
+}
+</script>
+</body>
+</html>
