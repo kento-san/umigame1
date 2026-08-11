@@ -1,0 +1,2643 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="ウミガメ調査">
+<title>ウミガメ調査アプリ</title>
+<style>
+:root {
+  --bg: #0a0f0d;
+  --bg2: #111a15;
+  --bg3: #182010;
+  --card: #141f17;
+  --border: rgba(80,160,100,0.18);
+  --border2: rgba(80,160,100,0.35);
+  --green: #3dbe6c;
+  --green2: #2a9050;
+  --green-dim: rgba(61,190,108,0.12);
+  --green-dim2: rgba(61,190,108,0.22);
+  --text: #e8f5ec;
+  --text2: #8fba9a;
+  --text3: #4a7a58;
+  --danger: #e05c5c;
+  --danger-bg: rgba(224,92,92,0.12);
+  --warning: #e0a030;
+  --warning-bg: rgba(224,160,48,0.12);
+  --radius: 14px;
+  --radius-sm: 8px;
+  --font: 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; }
+
+/* SPLASH */
+#splash {
+  position: fixed; inset: 0; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000;
+  transition: opacity .5s;
+}
+#splash .turtle { font-size: 64px; animation: float 2s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+#splash h1 { font-size: 22px; font-weight: 600; color: var(--green); margin: 16px 0 6px; letter-spacing: .05em; }
+#splash p { font-size: 13px; color: var(--text2); }
+
+/* LAYOUT */
+#app { display: flex; flex-direction: column; height: 100vh; max-width: 480px; margin: 0 auto; }
+
+/* TOP BAR */
+.topbar {
+  background: var(--bg2); border-bottom: 0.5px solid var(--border);
+  padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.topbar-title { font-size: 15px; font-weight: 600; color: var(--green); }
+.topbar-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.rec-badge {
+  background: var(--green-dim); border: 0.5px solid var(--border2);
+  color: var(--green); font-size: 11px; padding: 3px 8px; border-radius: 20px;
+}
+
+/* NAV */
+.nav {
+  display: flex; background: var(--bg2); border-top: 0.5px solid var(--border);
+  position: sticky; bottom: 0; z-index: 100;
+}
+.nav-btn {
+  flex: 1; padding: 10px 4px 12px; background: none; border: none;
+  color: var(--text3); font-size: 10px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: color .15s;
+}
+.nav-btn .nav-icon { font-size: 20px; }
+.nav-btn.active { color: var(--green); }
+.nav-btn.active .nav-icon { filter: drop-shadow(0 0 4px rgba(61,190,108,.5)); }
+
+/* PAGES */
+.page { display: none; flex: 1; overflow-y: auto; padding: 12px 12px 16px; }
+.page.active { display: block; }
+
+/* CARDS */
+.card {
+  background: var(--card); border: 0.5px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px;
+}
+.card-title {
+  font-size: 12px; font-weight: 600; color: var(--green); letter-spacing: .08em;
+  text-transform: uppercase; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+}
+.card-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+/* FIELDS */
+.field { margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.label { font-size: 11px; color: var(--text2); margin-bottom: 5px; display: flex; align-items: center; gap: 4px; }
+.req { color: var(--danger); }
+input[type=text], input[type=number], input[type=time], input[type=date], select, textarea {
+  width: 100%; background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text); font-size: 15px;
+  padding: 9px 12px; font-family: var(--font);
+  -webkit-appearance: none; appearance: none;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--green2);
+  box-shadow: 0 0 0 2px rgba(61,190,108,.15);
+}
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a7a58' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+textarea { min-height: 64px; resize: vertical; line-height: 1.5; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* TIME ROW */
+.time-row { display: flex; gap: 6px; align-items: center; }
+.time-row input { flex: 1; }
+.now-btn {
+  background: var(--green-dim); border: 0.5px solid var(--border2);
+  color: var(--green); font-size: 12px; padding: 8px 10px; border-radius: var(--radius-sm);
+  white-space: nowrap; cursor: pointer; font-weight: 600;
+}
+.now-btn:active { background: var(--green-dim2); }
+
+/* STAGE GRID */
+.stage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stage-item .stage-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+
+/* CHECKBOX GROUP */
+.check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.check-item {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 10px;
+  cursor: pointer; font-size: 13px; color: var(--text);
+}
+.check-item input[type=checkbox] { display: none; }
+.check-box {
+  width: 18px; height: 18px; border-radius: 4px;
+  border: 1.5px solid var(--border2); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.check-item.checked { border-color: var(--green2); background: var(--green-dim); }
+.check-item.checked .check-box { background: var(--green); border-color: var(--green); }
+.check-item.checked .check-box::after { content: '✓'; font-size: 11px; color: #0a0f0d; font-weight: 700; }
+
+/* RADIO GROUP */
+.radio-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.radio-btn {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  color: var(--text2); font-size: 13px; padding: 7px 12px;
+  border-radius: 20px; cursor: pointer; transition: all .15s;
+}
+.radio-btn.active { background: var(--green-dim2); border-color: var(--green); color: var(--green); font-weight: 600; }
+
+/* MIC AREA */
+.mic-area {
+  position: sticky; bottom: 48px; background: var(--bg);
+  border-top: 0.5px solid var(--border); padding: 10px 12px;
+  margin: 0 -12px;
+}
+.mic-btn {
+  width: 100%; padding: 14px; font-size: 15px; font-weight: 600;
+  border-radius: var(--radius); border: 1px solid var(--border2);
+  background: var(--green-dim); color: var(--green);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  gap: 8px; transition: all .2s; letter-spacing: .03em;
+}
+.mic-btn.listening {
+  background: var(--danger-bg); border-color: var(--danger);
+  color: var(--danger); animation: micPulse 1.2s ease-in-out infinite;
+}
+@keyframes micPulse { 0%,100%{box-shadow:0 0 0 0 rgba(224,92,92,.3)} 50%{box-shadow:0 0 0 8px rgba(224,92,92,0)} }
+.mic-transcript { font-size: 12px; color: var(--text3); text-align: center; margin-top: 6px; min-height: 16px; }
+.save-btn {
+  width: 100%; padding: 14px; font-size: 15px; font-weight: 600;
+  border-radius: var(--radius); border: 1px solid var(--green2);
+  background: var(--green); color: #0a0f0d;
+  cursor: pointer; margin-top: 8px; letter-spacing: .03em;
+  transition: all .15s;
+}
+.save-btn:active { transform: scale(0.98); }
+
+/* RECORDS */
+.record-card {
+  background: var(--card); border: 0.5px solid var(--border);
+  border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px;
+}
+.record-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.record-species { font-size: 13px; font-weight: 600; color: var(--green); }
+.record-time { font-size: 11px; color: var(--text3); }
+.record-info { font-size: 12px; color: var(--text2); line-height: 1.7; }
+.record-type-badge {
+  font-size: 10px; padding: 2px 7px; border-radius: 10px; margin-left: 6px;
+  background: var(--warning-bg); color: var(--warning); border: 0.5px solid rgba(224,160,48,.3);
+}
+.record-type-badge.landing { background: var(--green-dim); color: var(--green); border-color: var(--border2); }
+
+/* GPS */
+.gps-display {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 12px; margin-top: 6px;
+  font-size: 12px; color: var(--green); font-family: monospace;
+  display: flex; align-items: center; gap: 8px;
+}
+.gps-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: gpsBlink 1.5s infinite; }
+@keyframes gpsBlink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+/* ENV PAGE */
+.env-summary {
+  background: var(--green-dim); border: 0.5px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 10px;
+  font-size: 12px; color: var(--green); line-height: 1.8;
+}
+
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.stat-card {
+  background: var(--card); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); padding: 12px; text-align: center;
+}
+.stat-num { font-size: 28px; font-weight: 700; color: var(--green); }
+.stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* HATCH PAGE */
+.link-badge {
+  background: var(--warning-bg); border: 0.5px solid rgba(224,160,48,.3);
+  color: var(--warning); font-size: 11px; padding: 4px 10px; border-radius: 20px;
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer; margin-top: 4px;
+}
+
+/* TAG NEW */
+.tag-new-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.tag-new-label { font-size: 12px; color: var(--text2); cursor: pointer; display: flex; align-items: center; gap: 6px; }
+
+/* DIVIDER */
+.divider { height: 0.5px; background: var(--border); margin: 12px 0; }
+
+/* TOAST */
+.toast {
+  position: fixed; top: 70px; left: 50%; transform: translateX(-50%) translateY(-20px);
+  background: var(--green); color: #0a0f0d; font-size: 13px; font-weight: 600;
+  padding: 10px 20px; border-radius: 20px; z-index: 999;
+  opacity: 0; transition: all .3s; pointer-events: none; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* EMPTY */
+.empty { text-align: center; padding: 3rem 1rem; color: var(--text3); font-size: 14px; }
+.empty .e-icon { font-size: 40px; margin-bottom: 12px; opacity: .4; }
+
+/* EXPORT BTN */
+.export-btn {
+  background: var(--bg2); border: 0.5px solid var(--border2);
+  color: var(--green); font-size: 12px; padding: 7px 12px;
+  border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; gap: 5px;
+}
+
+/* HATCH COUNT TABLE */
+.hatch-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.hatch-table th { color: var(--text3); font-size: 11px; font-weight: 500; padding: 4px 6px; text-align: left; border-bottom: 0.5px solid var(--border); }
+.hatch-table td { padding: 6px 6px; border-bottom: 0.5px solid var(--border); }
+.hatch-table td input { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 6px; color: var(--text); font-size: 14px; padding: 6px 8px; width: 100%; text-align: right; }
+.hatch-total { color: var(--green); font-weight: 600; font-size: 14px; }
+
+/* VOICE FLASH HIGHLIGHT（音声で更新されたフィールドを一瞬光らせる） */
+@keyframes flashPulse {
+  0% { box-shadow: 0 0 0 0 rgba(61,190,108,.6); border-color: var(--green); background: var(--green-dim2); }
+  100% { box-shadow: 0 0 0 8px rgba(61,190,108,0); border-color: var(--border2); background: var(--bg2); }
+}
+.flash-highlight { animation: flashPulse 1.3s ease-out; }
+
+/* RECAP（音声認識ログ・確認パネル） */
+.recap-panel { margin-bottom: 8px; display: none; }
+.recap-panel.show { display: block; }
+.recap-title { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+.recap-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.recap-chip {
+  background: var(--green-dim); border: 0.5px solid var(--border2);
+  color: var(--green); font-size: 12px; padding: 5px 10px; border-radius: 20px;
+  cursor: pointer; display: flex; align-items: center; gap: 4px;
+}
+.recap-chip .recap-val { color: var(--text); font-weight: 600; }
+.recap-chip .edit-icon { font-size: 10px; opacity: .6; }
+
+/* 穴掘り試行リスト */
+.dig-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.dig-row {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px 10px;
+}
+.dig-num {
+  min-width: 26px; height: 26px; border-radius: 50%;
+  background: var(--green-dim2); color: var(--green); font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.dig-time { flex: 1; font-size: 14px; color: var(--text); }
+.dig-tag { font-size: 11px; color: var(--text3); }
+.dig-del {
+  background: none; border: none; color: var(--danger); font-size: 16px;
+  cursor: pointer; padding: 2px 6px; flex-shrink: 0;
+}
+.add-dig-btn {
+  width: 100%; padding: 10px; font-size: 13px; font-weight: 600;
+  border-radius: var(--radius-sm); border: 1px dashed var(--border2);
+  background: transparent; color: var(--green); cursor: pointer;
+}
+.add-dig-btn:active { background: var(--green-dim); }
+
+/* 牛パチェック */
+.milk-box {
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+}
+.milk-check-row {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+}
+.milk-preview {
+  margin-top: 8px; font-size: 12px; color: var(--text2);
+  background: var(--bg3); border-radius: var(--radius-sm); padding: 8px 10px;
+  font-family: monospace; display: none;
+}
+.milk-preview.show { display: block; }
+
+/* 記録一覧ステータスバッジ */
+.status-badge {
+  font-size: 10px; padding: 2px 7px; border-radius: 10px; margin-left: 6px;
+  background: var(--green-dim); color: var(--green); border: 0.5px solid var(--border2);
+}
+.status-badge.done {
+  background: rgba(255,255,255,.06); color: var(--text3); border: 0.5px solid var(--border);
+}
+.record-card.completed { opacity: .55; }
+.section-label {
+  font-size: 11px; color: var(--text3); margin: 14px 0 6px; padding-left: 2px;
+  letter-spacing: .05em;
+}
+
+/* リセットボタン */
+.reset-btn {
+  width: 100%; padding: 10px; font-size: 12.5px; font-weight: 600;
+  border-radius: var(--radius-sm); border: 0.5px solid var(--border);
+  background: transparent; color: var(--text3); cursor: pointer; margin-top: 8px;
+}
+
+/* 一覧表形式表示 */
+.records-table-wrap { overflow-x: auto; border: 0.5px solid var(--border); border-radius: var(--radius-sm); }
+.records-table { width: 100%; border-collapse: collapse; font-size: 11.5px; white-space: nowrap; }
+.records-table th {
+  background: var(--bg2); color: var(--text2); font-weight: 600; text-align: left;
+  padding: 8px 10px; border-bottom: 0.5px solid var(--border); position: sticky; top: 0;
+}
+.records-table td { padding: 7px 10px; border-bottom: 0.5px solid var(--border); color: var(--text); }
+.records-table tr:last-child td { border-bottom: none; }
+.records-table tr.completed-row { opacity: .5; }
+.table-status-pill { padding: 2px 7px; border-radius: 8px; font-size: 10px; background: var(--green-dim); color: var(--green); }
+.table-status-pill.done { background: rgba(255,255,255,.06); color: var(--text3); }
+
+/* 個体切り替えチップ（同時進行の複数個体） */
+.session-bar {
+  position: sticky; top: 49px; z-index: 90;
+  background: var(--bg); padding: 10px 12px 8px; margin: 0 -12px 10px;
+  border-bottom: 0.5px solid var(--border);
+}
+.session-bar-label { font-size: 10.5px; color: var(--text3); margin-bottom: 6px; padding-left: 2px; }
+.session-chips-wrap {
+  display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+.session-chip {
+  flex-shrink: 0; min-width: 78px; padding: 6px 10px;
+  background: var(--card); border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); cursor: pointer; text-align: center;
+}
+.session-chip.active { background: var(--green-dim2); border-color: var(--green); }
+.session-chip-num {
+  display: inline-block; min-width: 16px; height: 16px; line-height: 16px;
+  background: var(--border2); color: var(--text); border-radius: 50%;
+  font-size: 10px; font-weight: 700; margin-bottom: 2px;
+}
+.session-chip.active .session-chip-num { background: var(--green); color: #0a0f0d; }
+.session-chip-info { font-size: 12px; color: var(--text); font-weight: 600; line-height: 1.4; }
+.session-chip-status { font-size: 10px; color: var(--text3); font-weight: 500; }
+.session-chip.active .session-chip-status { color: var(--green); }
+.session-chip.add-chip { color: var(--green); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; border-style: dashed; }
+.delete-session-btn {
+  font-size: 11px; color: var(--danger); background: none; border: none;
+  cursor: pointer; padding: 4px 2px; margin-top: 2px;
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="turtle">🐢</div>
+  <h1>ウミガメ上陸調査</h1>
+  <p>屋久島 日本うみがめ協議会</p>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<div id="app">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="topbar-title">🐢 上陸調査</div>
+      <div class="topbar-sub" id="topbar-date">--</div>
+    </div>
+    <div class="topbar-right">
+      <div class="rec-badge" id="rec-badge">0 件</div>
+      <button class="export-btn" onclick="exportCSV()">⬇ CSV</button>
+    </div>
+  </div>
+
+  <!-- PAGE: 上陸調査 -->
+  <div class="page active" id="page-landing">
+
+    <!-- 個体切り替えバー（同時進行の複数個体を管理） -->
+    <div class="session-bar">
+      <div class="session-bar-label">🐢 いま記録している個体（タップで切り替え）</div>
+      <div class="session-chips-wrap" id="session-chips"></div>
+      <button class="delete-session-btn" onclick="deleteCurrentSession()">🗑 いま選択中の個体を削除（記録ミス等）</button>
+    </div>
+
+    <!-- 基本情報 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>基本情報</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">調査日 <span class="req">*</span></div>
+          <input type="date" id="l-date">
+        </div>
+        <div class="field">
+          <div class="label">記録者</div>
+          <input type="text" id="l-recorder" placeholder="氏名">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">浜 <span class="req">*</span></div>
+          <select id="l-beach" onchange="updateZone()">
+            <option value="">選択</option>
+            <option>前浜</option>
+            <option>いなか浜</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="label">地区 <span class="req">*</span></div>
+          <select id="l-zone">
+            <option value="">選択</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">種類 <span class="req">*</span></div>
+        <div class="radio-group" id="species-group">
+          <div class="radio-btn" onclick="setRadio('species-group',this,'l-species','アカウミガメ')">アカウミガメ</div>
+          <div class="radio-btn" onclick="setRadio('species-group',this,'l-species','アオウミガメ')">アオウミガメ</div>
+        </div>
+        <input type="hidden" id="l-species">
+      </div>
+    </div>
+
+    <!-- 行動ステージ -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>行動ステージ時刻</div>
+      <div class="stage-grid">
+        <div class="stage-item">
+          <div class="stage-label">🌊 上陸</div>
+          <div class="time-row">
+            <input type="time" id="t-landing">
+            <button class="now-btn" onclick="setNow('t-landing')">今</button>
+          </div>
+        </div>
+        <div class="stage-item">
+          <div class="stage-label">🥚 産卵開始</div>
+          <div class="time-row">
+            <input type="time" id="t-laying">
+            <button class="now-btn" onclick="setNow('t-laying','gps')">今+GPS</button>
+          </div>
+        </div>
+        <div class="stage-item">
+          <div class="stage-label">🏖 穴埋め</div>
+          <div class="time-row">
+            <input type="time" id="t-covering">
+            <button class="now-btn" onclick="setNow('t-covering')">今</button>
+          </div>
+        </div>
+        <div class="stage-item">
+          <div class="stage-label">🌊 帰海</div>
+          <div class="time-row">
+            <input type="time" id="t-return">
+            <button class="now-btn" onclick="setNow('t-return')">今</button>
+          </div>
+        </div>
+      </div>
+      <!-- GPS表示 -->
+      <div id="gps-display" style="display:none" class="gps-display">
+        <span class="gps-dot"></span>
+        <span id="gps-text">--</span>
+      </div>
+      <div id="gps-addr" style="font-size:11px;color:var(--text3);margin-top:4px;display:none"></div>
+    </div>
+
+    <!-- 穴掘り試行（複数回対応） -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>⛏ 穴掘り記録（何回目か・タグ番号ごと）</div>
+      <div class="dig-list" id="dig-list"></div>
+      <button class="add-dig-btn" onclick="addDiggingAttempt()">＋ 穴掘りを記録（今の時間）</button>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px">音声で「2番 穴掘り 今の時間」のように話すと、2番の個体に切り替えてから記録します</div>
+    </div>
+
+    <!-- タグ情報 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>タグ情報</div>
+      <div class="field">
+        <div class="label">インコネルタグ番号</div>
+        <input type="text" id="l-inconel" placeholder="例: A12345" oninput="updateMilkPreview()">
+        <div class="field" style="margin-top:6px">
+          <div class="label">装着部位</div>
+          <select id="l-inconel-site">
+            <option>左後足（通常）</option>
+            <option>右後足</option>
+            <option>左前足</option>
+            <option>右前足</option>
+            <option>装着不可</option>
+          </select>
+        </div>
+        <label class="tag-new-label">
+          <input type="checkbox" id="inconel-new" onchange="toggleCheckStyle(this)">
+          <span id="inconel-new-box" style="width:18px;height:18px;border-radius:4px;border:1.5px solid var(--border2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"></span>
+          新規装着
+        </label>
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <div class="label">PITタグ番号</div>
+        <input type="text" id="l-pit" placeholder="例: 999XXXXXXXXX">
+        <div class="field" style="margin-top:6px">
+          <div class="label">装着部位</div>
+          <select id="l-pit-site">
+            <option>左前足（通常）</option>
+            <option>右前足</option>
+            <option>左後足</option>
+            <option>右後足</option>
+            <option>装着不可</option>
+          </select>
+        </div>
+        <label class="tag-new-label">
+          <input type="checkbox" id="pit-new" onchange="toggleCheckStyle(this)">
+          <span id="pit-new-box" style="width:18px;height:18px;border-radius:4px;border:1.5px solid var(--border2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"></span>
+          新規装着
+        </label>
+      </div>
+    </div>
+
+    <!-- 計測 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>甲羅計測</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">甲長 (cm)</div>
+          <input type="number" id="l-length" placeholder="例: 82.5" step="0.1">
+        </div>
+        <div class="field">
+          <div class="label">甲幅 (cm)</div>
+          <input type="number" id="l-width" placeholder="例: 74.0" step="0.1">
+        </div>
+      </div>
+    </div>
+
+    <!-- 欠損 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>部位の欠損</div>
+      <div class="check-grid">
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-lf"><span class="check-box"></span>左前足
+        </label>
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-rf"><span class="check-box"></span>右前足
+        </label>
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-lh"><span class="check-box"></span>左後足
+        </label>
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-rh"><span class="check-box"></span>右後足
+        </label>
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-shell"><span class="check-box"></span>甲羅損傷
+        </label>
+        <label class="check-item" onclick="toggleCheck(this)">
+          <input type="checkbox" id="d-other"><span class="check-box"></span>その他
+        </label>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <div class="label">特記事項</div>
+        <textarea id="l-defect-note" placeholder="欠損箇所の詳細など"></textarea>
+      </div>
+    </div>
+
+    <!-- 備考 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>備考</div>
+      <textarea id="l-memo" placeholder="その他気づいたことなど"></textarea>
+    </div>
+
+    <!-- 牛パ設置 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>🥛 牛パ設置（タグ番号・日付記入）</div>
+      <div class="milk-box">
+        <label class="milk-check-row" onclick="toggleMilkCarton(event)">
+          <span id="milk-box" style="width:22px;height:22px;border-radius:6px;border:1.5px solid var(--border2);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"></span>
+          <span style="font-size:14px;color:var(--text)">牛パを巣穴に設置した</span>
+          <input type="checkbox" id="milk-carton" style="display:none">
+        </label>
+        <div class="milk-preview" id="milk-preview"></div>
+      </div>
+    </div>
+
+    <!-- 音声 & 保存 -->
+    <div class="mic-area">
+      <div class="recap-panel" id="recap-panel">
+        <div class="recap-title">📝 さっき認識した内容（タップで確認・修正）</div>
+        <div class="recap-chips" id="recap-chips"></div>
+      </div>
+      <button class="mic-btn" id="mic-btn" onclick="toggleMic()">
+        <span id="mic-icon">🎤</span>
+        <span id="mic-label">音声入力（ハンズフリー）</span>
+      </button>
+      <div class="mic-transcript" id="transcript">「1番 上陸 今の時間」「3番 産卵 今の時間」など、番号＋内容で話しかけてください</div>
+      <button class="save-btn" onclick="saveLanding()">✓ この個体を記録一覧に保存</button>
+      <button class="reset-btn" onclick="newSession()">＋ 別の新しい個体を追加する</button>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- PAGE: 孵化調査 -->
+  <div class="page" id="page-hatch">
+
+    <!-- 巣切り替えバー（同時進行の複数の巣を管理） -->
+    <div class="session-bar">
+      <div class="session-bar-label">🥚 いま記録している巣（タップで切り替え）</div>
+      <div class="session-chips-wrap" id="nest-chips"></div>
+      <button class="delete-session-btn" onclick="deleteCurrentNestSession()">🗑 いま選択中の巣を削除（記録ミス等）</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>孵化調査基本情報</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">調査日 <span class="req">*</span></div>
+          <input type="date" id="h-date">
+        </div>
+        <div class="field">
+          <div class="label">記録者</div>
+          <input type="text" id="h-recorder" placeholder="氏名">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">浜</div>
+          <select id="h-beach" onchange="updateHatchZone()">
+            <option value="">選択</option>
+            <option>前浜</option>
+            <option>いなか浜</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="label">地区</div>
+          <select id="h-zone"><option value="">選択</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">種類</div>
+        <div class="radio-group" id="h-species-group">
+          <div class="radio-btn" onclick="setRadio('h-species-group',this,'h-species','アカウミガメ')">アカウミガメ</div>
+          <div class="radio-btn" onclick="setRadio('h-species-group',this,'h-species','アオウミガメ')">アオウミガメ</div>
+        </div>
+        <input type="hidden" id="h-species">
+      </div>
+    </div>
+
+    <!-- 産卵巣情報 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>産卵巣情報</div>
+      <div class="field">
+        <div class="label">産卵確認日</div>
+        <input type="date" id="h-laying-date">
+      </div>
+      <div class="field">
+        <div class="label">産卵推定日</div>
+        <input type="date" id="h-est-date">
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">インコネルNo.</div>
+          <input type="text" id="h-inconel" placeholder="例: A12345">
+        </div>
+        <div class="field">
+          <div class="label">PITタグNo.</div>
+          <input type="text" id="h-pit" placeholder="例: 999XXXXX">
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">産卵巣位置（基点からの距離 m）</div>
+        <input type="number" id="h-nest-dist" placeholder="例: 12.5" step="0.1">
+      </div>
+      <div class="field">
+        <div class="label">GPS座標（産卵時記録）</div>
+        <input type="text" id="h-nest-gps" placeholder="例: 30.3456, 130.6789" oninput="autosaveNestImmediate()">
+        <button class="now-btn" style="margin-top:6px" onclick="getHatchGPS()">📍 現在地を取得</button>
+      </div>
+    </div>
+
+    <!-- ハッチアウト状況 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>ハッチアウト状況</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">初脱出確認日（割り箸の日付）</div>
+          <input type="date" id="h-hatch-date" oninput="calcHatch()">
+        </div>
+        <div class="field">
+          <div class="label">割り箸番号（同日に複数巣がある場合）</div>
+          <input type="text" id="h-chopstick-num" placeholder="例: 3番">
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">最終確認・発掘日（調査日）</div>
+        <input type="date" id="h-final-date" oninput="calcHatch()">
+      </div>
+      <div style="padding:8px 12px;background:var(--green-dim);border-radius:var(--radius-sm);font-size:13px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span style="color:var(--text2)">初脱出から調査日までの経過日数</span>
+        <span style="color:var(--green);font-weight:700;font-size:16px" id="elapsed-days">-- 日</span>
+      </div>
+      <div class="field">
+        <div class="label">ハッチアウト状況</div>
+        <div class="check-grid">
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-success"><span class="check-box"></span>孵化成功
+          </label>
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-partial"><span class="check-box"></span>一部出ていた
+          </label>
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-half"><span class="check-box"></span>半分以上出ていた
+          </label>
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-none"><span class="check-box"></span>孵化なし
+          </label>
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-predated"><span class="check-box"></span>捕食被害
+          </label>
+          <label class="check-item" onclick="toggleCheck(this)">
+            <input type="checkbox" id="hc-washed"><span class="check-box"></span>波による流失
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 牛パ回収記録 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>🥛 牛パ回収記録（発掘時に発見）</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">巣から牛パが出てきたら、書かれている内容を記録してください</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">牛パに書かれた日付</div>
+          <input type="date" id="h-milk-date">
+        </div>
+        <div class="field">
+          <div class="label">牛パに書かれたタグ番号</div>
+          <input type="text" id="h-milk-tag" placeholder="例: A12345">
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">牛パに書かれた調査者</div>
+        <input type="text" id="h-milk-recorder" placeholder="氏名">
+      </div>
+    </div>
+
+    <!-- 発掘調査 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>発掘結果サマリー（音声対応）</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">孵化卵殻数</div>
+          <input type="number" id="egg-shell" placeholder="0" min="0" oninput="calcHatch()">
+        </div>
+        <div class="field">
+          <div class="label">脱出数【自動計算】</div>
+          <input type="text" id="egg-escaped" readonly style="color:var(--green)">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">地中の幼体：生</div>
+          <input type="number" id="egg-nest-alive" placeholder="0" min="0" oninput="calcHatch()">
+        </div>
+        <div class="field">
+          <div class="label">地中の幼体：死</div>
+          <input type="number" id="egg-nest-dead" placeholder="0" min="0" oninput="calcHatch()">
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:10px 12px;background:var(--green-dim);border-radius:var(--radius-sm);font-size:13px;display:flex;justify-content:space-between;align-items:center">
+        <span style="color:var(--text2)">全卵数【自動計算＝孵化卵殻＋地中＋詳細内訳の合計】</span>
+        <span style="color:var(--text);font-weight:700;font-size:16px" id="egg-total">0</span>
+      </div>
+      <div style="margin-top:8px;padding:10px 12px;background:var(--green-dim);border-radius:var(--radius-sm);font-size:13px;display:flex;justify-content:space-between;align-items:center">
+        <span style="color:var(--text2)">孵化率</span>
+        <span style="color:var(--green);font-weight:700;font-size:18px" id="hatch-rate">-- %</span>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px">音声で「孵化卵殻 15」「地中 生 1」「地中 死 2」のように話しかけると自動で入力されます。卵の詳しい内訳は下の「詳細内訳」で音声入力できます</div>
+    </div>
+
+    <!-- 詳細内訳（用紙と同じ形式・任意） -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>詳細内訳（用紙と同じ形式・任意記入）</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">胚の発育段階ごとの内訳です。詳しく記録したい場合のみ入力してください（上のサマリーとは別集計・手入力専用）</div>
+      <div class="records-table-wrap">
+        <table class="records-table" style="white-space:normal">
+          <thead><tr><th>胚の状態</th><th>ピップ有・生</th><th>ピップ有・死</th><th>ピップ無・生</th><th>ピップ無・死</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>胚体≧卵黄</td>
+              <td><input type="number" id="detail-1-pa" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-1-pd" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-1-na" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-1-nd" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+            </tr>
+            <tr>
+              <td>胚体(カメ型)の一部が褐色</td>
+              <td><input type="number" id="detail-2-pa" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-2-pd" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-2-na" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-2-nd" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+            </tr>
+            <tr>
+              <td>胚体(カメ型)は無色</td>
+              <td><input type="number" id="detail-3-pa" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-3-pd" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-3-na" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-3-nd" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+            </tr>
+            <tr>
+              <td>胚体＜卵黄</td>
+              <td colspan="2" style="text-align:center;color:var(--text3)">―</td>
+              <td><input type="number" id="detail-4-na" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-4-nd" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+            </tr>
+            <tr>
+              <td>胚体が見えない（生卵かゆで卵状）</td>
+              <td colspan="2" style="text-align:center;color:var(--text3)">―</td>
+              <td><input type="number" id="detail-5-na" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+              <td><input type="number" id="detail-5-nd" placeholder="0" min="0" oninput="calcHatch()" style="width:52px;background:var(--bg2);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:5px;font-size:13px"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 備考 -->
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>備考・特記事項</div>
+      <textarea id="h-memo" placeholder="その他気づいたことなど（天候、捕食者の痕跡など）"></textarea>
+    </div>
+
+    <!-- 音声 & 保存 -->
+    <div class="mic-area">
+      <div class="recap-panel" id="hatch-recap-panel">
+        <div class="recap-title">📝 さっき認識した内容（タップで確認・修正）</div>
+        <div class="recap-chips" id="hatch-recap-chips"></div>
+      </div>
+      <button class="mic-btn" id="hatch-mic-btn" onclick="toggleMic('hatch')">
+        <span id="hatch-mic-icon">🎤</span>
+        <span id="hatch-mic-label">音声入力（ハンズフリー）</span>
+      </button>
+      <div class="mic-transcript" id="hatch-transcript">「1番 孵化成功 15」「インコネル A12345 死亡胚 3」など話しかけてください</div>
+      <button class="save-btn" onclick="saveHatch()">✓ この巣を記録一覧に保存</button>
+      <button class="reset-btn" onclick="newNestSession()">＋ 別の新しい巣を追加する</button>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- PAGE: 環境データ -->
+  <div class="page" id="page-env">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>気象データ</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">日付</div>
+          <input type="date" id="e-date">
+        </div>
+        <div class="field">
+          <div class="label">天気</div>
+          <select id="e-weather">
+            <option value="">選択</option>
+            <option>晴れ</option><option>曇り</option><option>小雨</option>
+            <option>雨</option><option>霧</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">風向き</div>
+          <select id="e-wind">
+            <option value="">選択</option>
+            <option>北</option><option>北東</option><option>東</option><option>南東</option>
+            <option>南</option><option>南西</option><option>西</option><option>北西</option>
+            <option>無風</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="label">波の高さ (m)</div>
+          <input type="number" id="e-wave" placeholder="例: 0.5" step="0.1">
+        </div>
+      </div>
+      <div class="field">
+        <div class="label">月齢</div>
+        <input type="number" id="e-moon" placeholder="例: 14" min="0" max="29" step="0.5">
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="dot"></span>潮汐データ</div>
+      <div class="row2">
+        <div class="field">
+          <div class="label">満潮時刻</div>
+          <input type="time" id="e-hightide">
+        </div>
+        <div class="field">
+          <div class="label">干潮時刻</div>
+          <input type="time" id="e-lowtide">
+        </div>
+      </div>
+    </div>
+    <div style="padding:0 0 16px">
+      <button class="save-btn" onclick="saveEnv()">✓ 環境データを保存</button>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- PAGE: 記録一覧 -->
+  <div class="page" id="page-records">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-landing">0</div>
+        <div class="stat-label">上陸記録</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-hatch">0</div>
+        <div class="stat-label">孵化記録</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button class="export-btn" style="flex:1;justify-content:center" onclick="toggleRecordsView()"><span id="view-toggle-label">📋 表形式に切替</span></button>
+      <button class="export-btn" style="flex:1;justify-content:center" onclick="printDailyReport()">📄 本日の調査票を出力</button>
+    </div>
+    <div id="records-container">
+      <div class="empty"><div class="e-icon">🐢</div>まだ記録がありません</div>
+    </div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- NAV -->
+  <nav class="nav">
+    <button class="nav-btn active" onclick="switchPage('landing',this)">
+      <span class="nav-icon">🌊</span>上陸調査
+    </button>
+    <button class="nav-btn" onclick="switchPage('hatch',this)">
+      <span class="nav-icon">🥚</span>孵化調査
+    </button>
+    <button class="nav-btn" onclick="switchPage('env',this)">
+      <span class="nav-icon">🌤</span>環境
+    </button>
+    <button class="nav-btn" onclick="switchPage('records',this)">
+      <span class="nav-icon">📋</span>記録一覧
+    </button>
+  </nav>
+</div>
+
+<script>
+// ===== STATE =====
+const zones = { '前浜': ['F地区','E地区','川口'], 'いなか浜': ['A地区','B地区','C1','C2','D地区'] };
+let records = JSON.parse(localStorage.getItem('umigame_records') || '[]');
+let envData = JSON.parse(localStorage.getItem('umigame_env') || '{}');
+let recognition = null;
+let isListening = false;
+let currentGPS = null;
+let diggingAttempts = [];
+let recognizedLog = [];
+
+// 同時進行の複数個体を管理するセッション
+let activeSessions = JSON.parse(localStorage.getItem('umigame_active_sessions') || '[]');
+let nextSeq = parseInt(localStorage.getItem('umigame_next_seq') || '1', 10);
+let currentSessionId = null;
+let autosaveTimer = null;
+
+// 同時進行の複数の巣（孵化調査）を管理するセッション
+let activeNests = JSON.parse(localStorage.getItem('umigame_active_nests') || '[]');
+let nextNestSeq = parseInt(localStorage.getItem('umigame_next_nest_seq') || '1', 10);
+let currentNestId = null;
+let autosaveNestTimer = null;
+let hatchRecognizedLog = [];
+let micContext = 'landing'; // 'landing' または 'hatch'
+
+// ===== INIT =====
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('splash').style.opacity = '0';
+    setTimeout(() => document.getElementById('splash').style.display = 'none', 500);
+  }, 1800);
+
+  const today = new Date();
+  const dateStr = today.toISOString().split('T')[0];
+  document.getElementById('l-date').value = dateStr;
+  document.getElementById('h-date').value = dateStr;
+  document.getElementById('e-date').value = dateStr;
+  document.getElementById('topbar-date').textContent =
+    today.toLocaleDateString('ja-JP', {year:'numeric',month:'long',day:'numeric',weekday:'short'});
+
+  // 複数個体セッションの復元（前回の続きがあれば読み込む）
+  if (activeSessions.length === 0) {
+    newSession();
+  } else {
+    currentSessionId = activeSessions[activeSessions.length - 1].id;
+    loadSessionIntoForm(activeSessions[activeSessions.length - 1]);
+    renderSessionChips();
+  }
+
+  // 複数の巣セッションの復元
+  if (activeNests.length === 0) {
+    newNestSession();
+  } else {
+    currentNestId = activeNests[activeNests.length - 1].id;
+    loadNestSessionIntoForm(activeNests[activeNests.length - 1]);
+    renderNestChips();
+  }
+
+  // 手入力（テキスト・数値・日付・時刻・セレクト）を自動保存
+  const landingPage = document.getElementById('page-landing');
+  landingPage.addEventListener('input', autosaveDebounced);
+  landingPage.addEventListener('change', autosaveImmediate);
+
+  const hatchPage = document.getElementById('page-hatch');
+  hatchPage.addEventListener('input', autosaveNestDebounced);
+  hatchPage.addEventListener('change', autosaveNestImmediate);
+
+  updateRecBadge();
+  initSpeech();
+});
+
+// ===== NAVIGATION =====
+function switchPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  const titles = { landing:'🌊 上陸調査', hatch:'🥚 孵化調査', env:'🌤 環境データ', records:'📋 記録一覧' };
+  document.getElementById('topbar-title').textContent = titles[id] || '';
+  if (id === 'records') renderRecords();
+}
+
+// ===== ZONE =====
+function updateZone() {
+  const beach = document.getElementById('l-beach').value;
+  fillZoneSelect('l-zone', beach);
+}
+function updateHatchZone() {
+  const beach = document.getElementById('h-beach').value;
+  fillZoneSelect('h-zone', beach);
+}
+function fillZoneSelect(selectId, beach) {
+  const sel = document.getElementById(selectId);
+  sel.innerHTML = '<option value="">選択</option>';
+  if (zones[beach]) zones[beach].forEach(z => {
+    const o = document.createElement('option'); o.value = z; o.textContent = z; sel.appendChild(o);
+  });
+}
+
+// ===== TIME & GPS =====
+function setNow(id, withGPS) {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById(id).value = hh + ':' + mm;
+  if (withGPS) getGPS();
+  autosaveImmediate();
+}
+
+function getGPS() {
+  if (!navigator.geolocation) { showToast('GPS非対応デバイスです'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude.toFixed(6);
+    const lon = pos.coords.longitude.toFixed(6);
+    currentGPS = { lat, lon };
+    document.getElementById('gps-text').textContent = lat + ', ' + lon;
+    document.getElementById('gps-display').style.display = 'flex';
+    document.getElementById('gps-addr').style.display = 'block';
+    document.getElementById('gps-addr').textContent = '精度: ±' + Math.round(pos.coords.accuracy) + 'm';
+    if (document.getElementById('h-nest-gps').value === '') {
+      document.getElementById('h-nest-gps').value = lat + ', ' + lon;
+    }
+    showToast('📍 GPS取得: ' + lat + ', ' + lon);
+    autosaveImmediate();
+  }, () => showToast('GPS取得に失敗しました'), { enableHighAccuracy: true, timeout: 10000 });
+}
+
+// ===== RADIO =====
+function setRadio(groupId, el, inputId, val) {
+  document.querySelectorAll('#' + groupId + ' .radio-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(inputId).value = val;
+  if (groupId.indexOf('h-') === 0) { autosaveNestImmediate(); } else { autosaveImmediate(); }
+}
+
+// ===== 穴掘り試行（複数回） =====
+function addDiggingAttempt() {
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  const tag = document.getElementById('l-inconel').value || '(未記録)';
+  diggingAttempts.push({ n: diggingAttempts.length + 1, time: hhmm, tag });
+  renderDigList();
+  showToast('⛏ ' + diggingAttempts.length + '回目の穴掘りを記録');
+  speak(diggingAttempts.length + '回目の穴掘り、' + hhmm + '、記録しました');
+  autosaveImmediate();
+}
+function removeDiggingAttempt(idx) {
+  diggingAttempts.splice(idx, 1);
+  diggingAttempts.forEach((a, i) => a.n = i + 1);
+  renderDigList();
+  autosaveImmediate();
+}
+function updateDigTime(idx, val) {
+  diggingAttempts[idx].time = val;
+  autosaveImmediate();
+}
+function renderDigList() {
+  const el = document.getElementById('dig-list');
+  if (!el) return;
+  if (diggingAttempts.length === 0) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:4px 2px">まだ記録がありません</div>';
+    return;
+  }
+  el.innerHTML = diggingAttempts.map((a, i) => `
+    <div class="dig-row">
+      <div class="dig-num">${a.n}</div>
+      <input type="time" class="dig-time-input" value="${a.time}" onchange="updateDigTime(${i}, this.value)" style="flex:1;background:var(--bg3);border:0.5px solid var(--border);border-radius:6px;color:var(--text);padding:6px 8px;font-size:14px">
+      <div class="dig-tag">${a.tag}</div>
+      <button class="dig-del" onclick="removeDiggingAttempt(${i})">✕</button>
+    </div>
+  `).join('');
+}
+
+// ===== 牛パ設置 =====
+function toggleMilkCarton(e) {
+  e.preventDefault();
+  const cb = document.getElementById('milk-carton');
+  cb.checked = !cb.checked;
+  const box = document.getElementById('milk-box');
+  if (cb.checked) {
+    box.style.background = 'var(--green)'; box.style.borderColor = 'var(--green)';
+    box.textContent = '✓'; box.style.color = '#0a0f0d'; box.style.fontWeight = '700';
+    showToast('🥛 牛パ設置を記録しました');
+    speak('牛パ設置、記録しました');
+  } else {
+    box.style.background = ''; box.style.borderColor = 'var(--border2)'; box.textContent = '';
+  }
+  updateMilkPreview();
+  autosaveImmediate();
+}
+function updateMilkPreview() {
+  const preview = document.getElementById('milk-preview');
+  const cb = document.getElementById('milk-carton');
+  if (cb.checked) {
+    const tag = document.getElementById('l-inconel').value || '(タグ番号未記入)';
+    const date = document.getElementById('l-date').value || '(日付未記入)';
+    preview.textContent = '記載内容の目安 → ' + tag + ' / ' + date;
+    preview.classList.add('show');
+  } else {
+    preview.classList.remove('show');
+  }
+}
+
+// ===== 音声フラッシュ表示＆確認パネル =====
+function flashField(id, label, value) {
+  const field = document.getElementById(id);
+  if (field) {
+    field.classList.remove('flash-highlight');
+    void field.offsetWidth; // reflow でアニメーション再トリガー
+    field.classList.add('flash-highlight');
+    setTimeout(() => field.classList.remove('flash-highlight'), 1300);
+  }
+  recognizedLog.unshift({ id, label, value, time: Date.now() });
+  if (recognizedLog.length > 6) recognizedLog.pop();
+  renderRecap();
+  autosaveImmediate();
+}
+function renderRecap() {
+  const panel = document.getElementById('recap-panel');
+  const chips = document.getElementById('recap-chips');
+  if (!panel || !chips) return;
+  if (recognizedLog.length === 0) { panel.classList.remove('show'); return; }
+  panel.classList.add('show');
+  chips.innerHTML = recognizedLog.map(l => `
+    <div class="recap-chip" onclick="jumpToField('${l.id}')">
+      ${l.label}: <span class="recap-val">${l.value}</span><span class="edit-icon">✎</span>
+    </div>
+  `).join('');
+}
+function jumpToField(id) {
+  const field = document.getElementById(id);
+  if (!field) return;
+  field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => { field.focus(); field.classList.add('flash-highlight'); setTimeout(()=>field.classList.remove('flash-highlight'),1300); }, 300);
+}
+
+// ===== 複数個体セッション管理（同時進行の何頭ものウミガメを扱う） =====
+function emptySession() {
+  const s = {
+    id: 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    seq: nextSeq++,
+    date: document.getElementById('l-date').value || new Date().toISOString().split('T')[0],
+    recorder: document.getElementById('l-recorder') ? document.getElementById('l-recorder').value : '',
+    beach: '', zone: '', species: '',
+    times: { landing: '', laying: '', covering: '', return: '' },
+    diggingAttempts: [],
+    milkCarton: { placed: false, tag: '', date: '' },
+    gps: null,
+    inconel: '', inconelSite: '左後足（通常）', inconelNew: false,
+    pit: '', pitSite: '左前足（通常）', pitNew: false,
+    length: '', width: '',
+    defects: { lf: false, rf: false, lh: false, rh: false, shell: false, other: false },
+    defectNote: '', memo: ''
+  };
+  localStorage.setItem('umigame_next_seq', String(nextSeq));
+  return s;
+}
+
+function captureFormToSession() {
+  if (!currentSessionId) return;
+  const s = activeSessions.find(x => x.id === currentSessionId);
+  if (!s) return;
+  s.date = document.getElementById('l-date').value;
+  s.recorder = document.getElementById('l-recorder').value;
+  s.beach = document.getElementById('l-beach').value;
+  s.zone = document.getElementById('l-zone').value;
+  s.species = document.getElementById('l-species').value;
+  s.times = {
+    landing: document.getElementById('t-landing').value,
+    laying: document.getElementById('t-laying').value,
+    covering: document.getElementById('t-covering').value,
+    return: document.getElementById('t-return').value
+  };
+  s.diggingAttempts = JSON.parse(JSON.stringify(diggingAttempts));
+  s.milkCarton = {
+    placed: document.getElementById('milk-carton').checked,
+    tag: document.getElementById('l-inconel').value,
+    date: document.getElementById('l-date').value
+  };
+  s.gps = currentGPS;
+  s.inconel = document.getElementById('l-inconel').value;
+  s.inconelSite = document.getElementById('l-inconel-site').value;
+  s.inconelNew = document.getElementById('inconel-new').checked;
+  s.pit = document.getElementById('l-pit').value;
+  s.pitSite = document.getElementById('l-pit-site').value;
+  s.pitNew = document.getElementById('pit-new').checked;
+  s.length = document.getElementById('l-length').value;
+  s.width = document.getElementById('l-width').value;
+  s.defects = {
+    lf: document.getElementById('d-lf').checked,
+    rf: document.getElementById('d-rf').checked,
+    lh: document.getElementById('d-lh').checked,
+    rh: document.getElementById('d-rh').checked,
+    shell: document.getElementById('d-shell').checked,
+    other: document.getElementById('d-other').checked
+  };
+  s.defectNote = document.getElementById('l-defect-note').value;
+  s.memo = document.getElementById('l-memo').value;
+}
+
+function loadSessionIntoForm(s) {
+  document.getElementById('l-date').value = s.date || '';
+  document.getElementById('l-recorder').value = s.recorder || '';
+  document.getElementById('l-beach').value = s.beach || '';
+  fillZoneSelect('l-zone', s.beach || '');
+  document.getElementById('l-zone').value = s.zone || '';
+  document.getElementById('l-species').value = s.species || '';
+  document.querySelectorAll('#species-group .radio-btn').forEach(b => b.classList.remove('active'));
+  if (s.species === 'アカウミガメ') document.querySelectorAll('#species-group .radio-btn')[0].classList.add('active');
+  if (s.species === 'アオウミガメ') document.querySelectorAll('#species-group .radio-btn')[1].classList.add('active');
+
+  document.getElementById('t-landing').value = (s.times && s.times.landing) || '';
+  document.getElementById('t-laying').value = (s.times && s.times.laying) || '';
+  document.getElementById('t-covering').value = (s.times && s.times.covering) || '';
+  document.getElementById('t-return').value = (s.times && s.times.return) || '';
+
+  diggingAttempts = JSON.parse(JSON.stringify(s.diggingAttempts || []));
+  renderDigList();
+
+  document.getElementById('l-inconel').value = s.inconel || '';
+  document.getElementById('l-inconel-site').value = s.inconelSite || '左後足（通常）';
+  document.getElementById('inconel-new').checked = !!s.inconelNew;
+  toggleCheckStyle(document.getElementById('inconel-new'));
+
+  document.getElementById('l-pit').value = s.pit || '';
+  document.getElementById('l-pit-site').value = s.pitSite || '左前足（通常）';
+  document.getElementById('pit-new').checked = !!s.pitNew;
+  toggleCheckStyle(document.getElementById('pit-new'));
+
+  document.getElementById('l-length').value = s.length || '';
+  document.getElementById('l-width').value = s.width || '';
+
+  ['lf','rf','lh','rh','shell','other'].forEach(k => {
+    const cb = document.getElementById('d-' + k);
+    cb.checked = !!(s.defects && s.defects[k]);
+    const label = cb.closest('.check-item');
+    if (label) label.classList.toggle('checked', cb.checked);
+  });
+  document.getElementById('l-defect-note').value = s.defectNote || '';
+  document.getElementById('l-memo').value = s.memo || '';
+
+  document.getElementById('milk-carton').checked = !!(s.milkCarton && s.milkCarton.placed);
+  const box = document.getElementById('milk-box');
+  if (s.milkCarton && s.milkCarton.placed) {
+    box.style.background = 'var(--green)'; box.style.borderColor = 'var(--green)';
+    box.textContent = '✓'; box.style.color = '#0a0f0d'; box.style.fontWeight = '700';
+  } else {
+    box.style.background = ''; box.style.borderColor = 'var(--border2)'; box.textContent = '';
+  }
+  updateMilkPreview();
+
+  currentGPS = s.gps || null;
+  if (currentGPS) {
+    document.getElementById('gps-text').textContent = currentGPS.lat + ', ' + currentGPS.lon;
+    document.getElementById('gps-display').style.display = 'flex';
+  } else {
+    document.getElementById('gps-display').style.display = 'none';
+  }
+
+  recognizedLog = [];
+  renderRecap();
+}
+
+function persistActiveSessions() {
+  localStorage.setItem('umigame_active_sessions', JSON.stringify(activeSessions));
+}
+
+function autosaveImmediate() {
+  captureFormToSession();
+  persistActiveSessions();
+  renderSessionChips();
+}
+function autosaveDebounced() {
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(autosaveImmediate, 500);
+}
+
+function getSessionStatusLabel(s) {
+  if (s.times && s.times.return) return '帰海';
+  if (s.times && s.times.covering) return '穴埋め中';
+  if (s.times && s.times.laying) return '産卵中';
+  if ((s.diggingAttempts || []).length > 0) return '穴掘り中';
+  if (s.times && s.times.landing) return '上陸中';
+  return '新規';
+}
+
+function renderSessionChips() {
+  const wrap = document.getElementById('session-chips');
+  if (!wrap) return;
+  wrap.innerHTML = activeSessions.map(s => {
+    const status = getSessionStatusLabel(s);
+    const label = s.inconel ? s.inconel : ('個体' + s.seq);
+    const active = s.id === currentSessionId ? 'active' : '';
+    return `<div class="session-chip ${active}" onclick="switchSession('${s.id}')">
+      <div class="session-chip-num">${s.seq}</div>
+      <div class="session-chip-info">${label}</div>
+      <div class="session-chip-status">${status}</div>
+    </div>`;
+  }).join('') + `<div class="session-chip add-chip" onclick="newSession()">＋<br>新規個体</div>`;
+}
+
+function newSession() {
+  if (currentSessionId) { captureFormToSession(); persistActiveSessions(); }
+  const s = emptySession();
+  activeSessions.push(s);
+  currentSessionId = s.id;
+  persistActiveSessions();
+  loadSessionIntoForm(s);
+  renderSessionChips();
+  showToast('🐢 ' + s.seq + '番目の個体の記録を開始');
+}
+
+function switchSession(id) {
+  if (id === currentSessionId) return;
+  if (currentSessionId) { captureFormToSession(); persistActiveSessions(); }
+  currentSessionId = id;
+  const s = activeSessions.find(x => x.id === id);
+  if (!s) return;
+  loadSessionIntoForm(s);
+  renderSessionChips();
+  showToast('🐢 ' + s.seq + '番の個体に切り替えました');
+}
+
+function deleteCurrentSession() {
+  if (!currentSessionId) return;
+  if (!confirm('いま選択中の個体の記録を削除しますか？（元に戻せません）')) return;
+  activeSessions = activeSessions.filter(x => x.id !== currentSessionId);
+  persistActiveSessions();
+  if (activeSessions.length === 0) {
+    newSession();
+  } else {
+    const last = activeSessions[activeSessions.length - 1];
+    currentSessionId = last.id;
+    loadSessionIntoForm(last);
+    renderSessionChips();
+  }
+  showToast('🗑 個体記録を削除しました');
+}
+
+// ===== 複数の巣セッション管理（孵化調査：同時進行の複数の巣を扱う） =====
+function emptyNestSession() {
+  const s = {
+    id: 'nest_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    seq: nextNestSeq++,
+    date: document.getElementById('h-date').value || new Date().toISOString().split('T')[0],
+    recorder: document.getElementById('h-recorder') ? document.getElementById('h-recorder').value : '',
+    beach: '', zone: '', species: '',
+    layingDate: '', estDate: '', inconel: '', pit: '',
+    nestDist: '', nestGPS: '',
+    hatchDate: '', finalDate: '',
+    status: { success:false, partial:false, half:false, none:false, predated:false, washed:false },
+    eggs: { shell:'', nestAlive:'', nestDead:'' },
+    milk: { date:'', tag:'', recorder:'' },
+    chopstickNum: '',
+    detail: {
+      d1: { pa:'', pd:'', na:'', nd:'' },
+      d2: { pa:'', pd:'', na:'', nd:'' },
+      d3: { pa:'', pd:'', na:'', nd:'' },
+      d4: { na:'', nd:'' },
+      d5: { na:'', nd:'' }
+    },
+    memo: ''
+  };
+  localStorage.setItem('umigame_next_nest_seq', String(nextNestSeq));
+  return s;
+}
+
+function captureHatchFormToSession() {
+  if (!currentNestId) return;
+  const s = activeNests.find(x => x.id === currentNestId);
+  if (!s) return;
+  s.date = document.getElementById('h-date').value;
+  s.recorder = document.getElementById('h-recorder').value;
+  s.beach = document.getElementById('h-beach').value;
+  s.zone = document.getElementById('h-zone').value;
+  s.species = document.getElementById('h-species').value;
+  s.layingDate = document.getElementById('h-laying-date').value;
+  s.estDate = document.getElementById('h-est-date').value;
+  s.inconel = document.getElementById('h-inconel').value;
+  s.pit = document.getElementById('h-pit').value;
+  s.nestDist = document.getElementById('h-nest-dist').value;
+  s.nestGPS = document.getElementById('h-nest-gps').value;
+  s.hatchDate = document.getElementById('h-hatch-date').value;
+  s.finalDate = document.getElementById('h-final-date').value;
+  s.chopstickNum = document.getElementById('h-chopstick-num').value;
+  s.milk = {
+    date: document.getElementById('h-milk-date').value,
+    tag: document.getElementById('h-milk-tag').value,
+    recorder: document.getElementById('h-milk-recorder').value
+  };
+  s.status = {
+    success: document.getElementById('hc-success').checked,
+    partial: document.getElementById('hc-partial').checked,
+    half: document.getElementById('hc-half').checked,
+    none: document.getElementById('hc-none').checked,
+    predated: document.getElementById('hc-predated').checked,
+    washed: document.getElementById('hc-washed').checked
+  };
+  s.eggs = {
+    shell: document.getElementById('egg-shell').value,
+    nestAlive: document.getElementById('egg-nest-alive').value,
+    nestDead: document.getElementById('egg-nest-dead').value
+  };
+  s.detail = {
+    d1: { pa: document.getElementById('detail-1-pa').value, pd: document.getElementById('detail-1-pd').value, na: document.getElementById('detail-1-na').value, nd: document.getElementById('detail-1-nd').value },
+    d2: { pa: document.getElementById('detail-2-pa').value, pd: document.getElementById('detail-2-pd').value, na: document.getElementById('detail-2-na').value, nd: document.getElementById('detail-2-nd').value },
+    d3: { pa: document.getElementById('detail-3-pa').value, pd: document.getElementById('detail-3-pd').value, na: document.getElementById('detail-3-na').value, nd: document.getElementById('detail-3-nd').value },
+    d4: { na: document.getElementById('detail-4-na').value, nd: document.getElementById('detail-4-nd').value },
+    d5: { na: document.getElementById('detail-5-na').value, nd: document.getElementById('detail-5-nd').value }
+  };
+  s.memo = document.getElementById('h-memo').value;
+}
+
+function loadNestSessionIntoForm(s) {
+  document.getElementById('h-date').value = s.date || '';
+  document.getElementById('h-recorder').value = s.recorder || '';
+  document.getElementById('h-beach').value = s.beach || '';
+  fillZoneSelect('h-zone', s.beach || '');
+  document.getElementById('h-zone').value = s.zone || '';
+  document.getElementById('h-species').value = s.species || '';
+  document.querySelectorAll('#h-species-group .radio-btn').forEach(b => b.classList.remove('active'));
+  if (s.species === 'アカウミガメ') document.querySelectorAll('#h-species-group .radio-btn')[0].classList.add('active');
+  if (s.species === 'アオウミガメ') document.querySelectorAll('#h-species-group .radio-btn')[1].classList.add('active');
+
+  document.getElementById('h-laying-date').value = s.layingDate || '';
+  document.getElementById('h-est-date').value = s.estDate || '';
+  document.getElementById('h-inconel').value = s.inconel || '';
+  document.getElementById('h-pit').value = s.pit || '';
+  document.getElementById('h-nest-dist').value = s.nestDist || '';
+  document.getElementById('h-nest-gps').value = s.nestGPS || '';
+  document.getElementById('h-hatch-date').value = s.hatchDate || '';
+  document.getElementById('h-final-date').value = s.finalDate || '';
+  document.getElementById('h-chopstick-num').value = s.chopstickNum || '';
+  document.getElementById('h-milk-date').value = (s.milk && s.milk.date) || '';
+  document.getElementById('h-milk-tag').value = (s.milk && s.milk.tag) || '';
+  document.getElementById('h-milk-recorder').value = (s.milk && s.milk.recorder) || '';
+
+  ['success','partial','half','none','predated','washed'].forEach(k => {
+    const cb = document.getElementById('hc-' + k);
+    cb.checked = !!(s.status && s.status[k]);
+    const label = cb.closest('.check-item');
+    if (label) label.classList.toggle('checked', cb.checked);
+  });
+
+  document.getElementById('egg-shell').value = (s.eggs && s.eggs.shell) || '';
+  document.getElementById('egg-nest-alive').value = (s.eggs && s.eggs.nestAlive) || '';
+  document.getElementById('egg-nest-dead').value = (s.eggs && s.eggs.nestDead) || '';
+
+  const d = s.detail || {};
+  ['d1','d2','d3'].forEach(k => {
+    document.getElementById('detail-' + k.slice(1) + '-pa').value = (d[k] && d[k].pa) || '';
+    document.getElementById('detail-' + k.slice(1) + '-pd').value = (d[k] && d[k].pd) || '';
+    document.getElementById('detail-' + k.slice(1) + '-na').value = (d[k] && d[k].na) || '';
+    document.getElementById('detail-' + k.slice(1) + '-nd').value = (d[k] && d[k].nd) || '';
+  });
+  ['d4','d5'].forEach(k => {
+    document.getElementById('detail-' + k.slice(1) + '-na').value = (d[k] && d[k].na) || '';
+    document.getElementById('detail-' + k.slice(1) + '-nd').value = (d[k] && d[k].nd) || '';
+  });
+
+  calcHatchDisplayOnly();
+
+  document.getElementById('h-memo').value = s.memo || '';
+
+  hatchRecognizedLog = [];
+  renderRecapHatch();
+}
+
+// calcHatch()はautosaveを呼ぶため、セッション読み込み時は表示だけ更新する専用版を使う
+function getDetailSum() {
+  const ids = [
+    'detail-1-pa','detail-1-pd','detail-1-na','detail-1-nd',
+    'detail-2-pa','detail-2-pd','detail-2-na','detail-2-nd',
+    'detail-3-pa','detail-3-pd','detail-3-na','detail-3-nd',
+    'detail-4-na','detail-4-nd',
+    'detail-5-na','detail-5-nd'
+  ];
+  return ids.reduce((sum, id) => sum + (parseInt(document.getElementById(id).value) || 0), 0);
+}
+
+function updateElapsedDays() {
+  const hatchDateStr = document.getElementById('h-hatch-date').value;
+  const finalDateStr = document.getElementById('h-final-date').value;
+  const el = document.getElementById('elapsed-days');
+  if (!el) return;
+  if (hatchDateStr && finalDateStr) {
+    const d1 = new Date(hatchDateStr);
+    const d2 = new Date(finalDateStr);
+    const diff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+    el.textContent = diff + ' 日';
+  } else {
+    el.textContent = '-- 日';
+  }
+}
+
+function calcHatchDisplayOnly() {
+  const shell = parseInt(document.getElementById('egg-shell').value) || 0;
+  const nestAlive = parseInt(document.getElementById('egg-nest-alive').value) || 0;
+  const nestDead = parseInt(document.getElementById('egg-nest-dead').value) || 0;
+
+  document.getElementById('egg-escaped').value = shell - (nestAlive + nestDead);
+
+  const total = shell + nestAlive + nestDead + getDetailSum();
+  document.getElementById('egg-total').textContent = total;
+  const rate = total > 0 ? ((shell / total) * 100).toFixed(1) : '--';
+  document.getElementById('hatch-rate').textContent = rate + (rate !== '--' ? ' %' : '');
+  updateElapsedDays();
+}
+
+function persistActiveNests() {
+  localStorage.setItem('umigame_active_nests', JSON.stringify(activeNests));
+}
+
+function autosaveNestImmediate() {
+  captureHatchFormToSession();
+  persistActiveNests();
+  renderNestChips();
+}
+function autosaveNestDebounced() {
+  clearTimeout(autosaveNestTimer);
+  autosaveNestTimer = setTimeout(autosaveNestImmediate, 500);
+}
+
+function getNestStatusLabel(s) {
+  if (s.status && (s.status.success || s.status.partial || s.status.half || s.status.none)) return '発掘済み';
+  if (s.hatchDate) return 'ハッチアウト確認';
+  if (s.layingDate || s.estDate) return '調査中';
+  return '新規';
+}
+
+function renderNestChips() {
+  const wrap = document.getElementById('nest-chips');
+  if (!wrap) return;
+  wrap.innerHTML = activeNests.map(s => {
+    const status = getNestStatusLabel(s);
+    const label = s.inconel ? s.inconel : ('巣' + s.seq);
+    const active = s.id === currentNestId ? 'active' : '';
+    return `<div class="session-chip ${active}" onclick="switchNestSession('${s.id}')">
+      <div class="session-chip-num">${s.seq}</div>
+      <div class="session-chip-info">${label}</div>
+      <div class="session-chip-status">${status}</div>
+    </div>`;
+  }).join('') + `<div class="session-chip add-chip" onclick="newNestSession()">＋<br>新規の巣</div>`;
+}
+
+function newNestSession() {
+  if (currentNestId) { captureHatchFormToSession(); persistActiveNests(); }
+  const s = emptyNestSession();
+  activeNests.push(s);
+  currentNestId = s.id;
+  persistActiveNests();
+  loadNestSessionIntoForm(s);
+  renderNestChips();
+  showToast('🥚 ' + s.seq + '番目の巣の記録を開始');
+}
+
+function switchNestSession(id) {
+  if (id === currentNestId) return;
+  if (currentNestId) { captureHatchFormToSession(); persistActiveNests(); }
+  currentNestId = id;
+  const s = activeNests.find(x => x.id === id);
+  if (!s) return;
+  loadNestSessionIntoForm(s);
+  renderNestChips();
+  showToast('🥚 ' + s.seq + '番の巣に切り替えました');
+}
+
+function deleteCurrentNestSession() {
+  if (!currentNestId) return;
+  if (!confirm('いま選択中の巣の記録を削除しますか？（元に戻せません）')) return;
+  activeNests = activeNests.filter(x => x.id !== currentNestId);
+  persistActiveNests();
+  if (activeNests.length === 0) {
+    newNestSession();
+  } else {
+    const last = activeNests[activeNests.length - 1];
+    currentNestId = last.id;
+    loadNestSessionIntoForm(last);
+    renderNestChips();
+  }
+  showToast('🗑 巣の記録を削除しました');
+}
+
+// ===== 巣調査：GPS取得 =====
+function getHatchGPS() {
+  if (!navigator.geolocation) { showToast('GPS非対応デバイスです'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude.toFixed(6);
+    const lon = pos.coords.longitude.toFixed(6);
+    document.getElementById('h-nest-gps').value = lat + ', ' + lon;
+    showToast('📍 GPS取得: ' + lat + ', ' + lon);
+    autosaveNestImmediate();
+  }, () => showToast('GPS取得に失敗しました'), { enableHighAccuracy: true, timeout: 10000 });
+}
+
+// ===== 巣調査：音声フラッシュ表示＆確認パネル =====
+function flashFieldHatch(id, label, value) {
+  const field = document.getElementById(id);
+  if (field) {
+    field.classList.remove('flash-highlight');
+    void field.offsetWidth;
+    field.classList.add('flash-highlight');
+    setTimeout(() => field.classList.remove('flash-highlight'), 1300);
+  }
+  hatchRecognizedLog.unshift({ id, label, value, time: Date.now() });
+  if (hatchRecognizedLog.length > 6) hatchRecognizedLog.pop();
+  renderRecapHatch();
+  autosaveNestImmediate();
+}
+function renderRecapHatch() {
+  const panel = document.getElementById('hatch-recap-panel');
+  const chips = document.getElementById('hatch-recap-chips');
+  if (!panel || !chips) return;
+  if (hatchRecognizedLog.length === 0) { panel.classList.remove('show'); return; }
+  panel.classList.add('show');
+  chips.innerHTML = hatchRecognizedLog.map(l => `
+    <div class="recap-chip" onclick="jumpToField('${l.id}')">
+      ${l.label}: <span class="recap-val">${l.value}</span><span class="edit-icon">✎</span>
+    </div>
+  `).join('');
+}
+
+// ===== CHECKBOX =====
+function toggleCheck(label) {
+  const cb = label.querySelector('input[type=checkbox]');
+  cb.checked = !cb.checked;
+  label.classList.toggle('checked', cb.checked);
+  if (label.closest('#page-hatch')) { autosaveNestImmediate(); } else { autosaveImmediate(); }
+}
+function toggleCheckStyle(cb) {
+  const box = document.getElementById(cb.id + '-box');
+  if (!box) return;
+  if (cb.checked) {
+    box.style.background = 'var(--green)'; box.style.borderColor = 'var(--green)';
+    box.textContent = '✓'; box.style.color = '#0a0f0d'; box.style.fontSize = '11px'; box.style.fontWeight = '700';
+  } else {
+    box.style.background = ''; box.style.borderColor = 'var(--border2)'; box.textContent = '';
+  }
+}
+
+// ===== HATCH CALC =====
+function calcHatch() {
+  const shell = parseInt(document.getElementById('egg-shell').value) || 0;
+  const nestAlive = parseInt(document.getElementById('egg-nest-alive').value) || 0;
+  const nestDead = parseInt(document.getElementById('egg-nest-dead').value) || 0;
+
+  const escaped = shell - (nestAlive + nestDead);
+  document.getElementById('egg-escaped').value = escaped;
+
+  const total = shell + nestAlive + nestDead + getDetailSum();
+  document.getElementById('egg-total').textContent = total;
+  const rate = total > 0 ? ((shell / total) * 100).toFixed(1) : '--';
+  document.getElementById('hatch-rate').textContent = rate + (rate !== '--' ? ' %' : '');
+  updateElapsedDays();
+  autosaveNestImmediate();
+}
+
+// ===== SAVE =====
+function saveLanding() {
+  captureFormToSession();
+  const s = activeSessions.find(x => x.id === currentSessionId);
+  if (!s || !s.beach || !s.species) { showToast('⚠ 浜と種類は必須です'); return; }
+  const rec = {
+    id: Date.now(), type: 'landing',
+    date: s.date, recorder: s.recorder, beach: s.beach, zone: s.zone, species: s.species,
+    times: s.times,
+    diggingAttempts: s.diggingAttempts,
+    milkCarton: s.milkCarton,
+    gps: s.gps,
+    inconel: s.inconel, inconelSite: s.inconelSite, inconelNew: s.inconelNew,
+    pit: s.pit, pitSite: s.pitSite, pitNew: s.pitNew,
+    length: s.length, width: s.width,
+    defects: s.defects, defectNote: s.defectNote, memo: s.memo
+  };
+  records.push(rec);
+  saveToStorage();
+  updateRecBadge();
+  showToast('🐢 ' + s.seq + '番の個体の記録を保存しました！');
+
+  // 保存済みの個体はアクティブ一覧（同時進行中リスト）から外す
+  activeSessions = activeSessions.filter(x => x.id !== currentSessionId);
+  persistActiveSessions();
+  if (activeSessions.length === 0) {
+    newSession();
+  } else {
+    const last = activeSessions[activeSessions.length - 1];
+    currentSessionId = last.id;
+    loadSessionIntoForm(last);
+    renderSessionChips();
+  }
+}
+
+function saveHatch() {
+  captureHatchFormToSession();
+  const s = activeNests.find(x => x.id === currentNestId);
+  if (!s) { showToast('⚠ 記録するデータがありません'); return; }
+  const rec = {
+    id: Date.now(), type: 'hatch',
+    date: s.date, recorder: s.recorder, beach: s.beach, zone: s.zone, species: s.species,
+    layingDate: s.layingDate, estDate: s.estDate,
+    inconel: s.inconel, pit: s.pit,
+    nestDist: s.nestDist, nestGPS: s.nestGPS,
+    hatchDate: s.hatchDate, finalDate: s.finalDate, chopstickNum: s.chopstickNum,
+    milk: s.milk,
+    status: s.status,
+    eggs: {
+      shell: s.eggs.shell || 0, nestAlive: s.eggs.nestAlive || 0, nestDead: s.eggs.nestDead || 0
+    },
+    detail: s.detail,
+    memo: s.memo
+  };
+  records.push(rec);
+  saveToStorage();
+  updateRecBadge();
+  showToast('🥚 ' + s.seq + '番の巣の記録を保存しました！');
+
+  // 保存済みの巣はアクティブ一覧から外す
+  activeNests = activeNests.filter(x => x.id !== currentNestId);
+  persistActiveNests();
+  if (activeNests.length === 0) {
+    newNestSession();
+  } else {
+    const last = activeNests[activeNests.length - 1];
+    currentNestId = last.id;
+    loadNestSessionIntoForm(last);
+    renderNestChips();
+  }
+}
+
+function saveEnv() {
+  envData = {
+    date: document.getElementById('e-date').value,
+    weather: document.getElementById('e-weather').value,
+    wind: document.getElementById('e-wind').value,
+    wave: document.getElementById('e-wave').value,
+    moon: document.getElementById('e-moon').value,
+    hightide: document.getElementById('e-hightide').value,
+    lowtide: document.getElementById('e-lowtide').value
+  };
+  localStorage.setItem('umigame_env', JSON.stringify(envData));
+  showToast('🌤 環境データを保存しました！');
+}
+
+function saveToStorage() {
+  localStorage.setItem('umigame_records', JSON.stringify(records));
+}
+
+// ===== RENDER RECORDS =====
+let recordsViewMode = 'card'; // 'card' or 'table'
+
+function toggleRecordsView() {
+  recordsViewMode = recordsViewMode === 'card' ? 'table' : 'card';
+  document.getElementById('view-toggle-label').textContent =
+    recordsViewMode === 'card' ? '📋 表形式に切替' : '🗂 カード表示に切替';
+  renderRecords();
+}
+
+function renderRecords() {
+  const container = document.getElementById('records-container');
+  const landings = records.filter(r => r.type === 'landing');
+  const hatches = records.filter(r => r.type === 'hatch');
+  document.getElementById('stat-landing').textContent = landings.length;
+  document.getElementById('stat-hatch').textContent = hatches.length;
+  updateRecBadge();
+
+  if (records.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="e-icon">🐢</div>まだ記録がありません</div>';
+    return;
+  }
+
+  const sorted = [...records].sort((a, b) => b.id - a.id);
+  const activeItems = sorted.filter(r => !(r.type === 'landing' && r.times && r.times.return));
+  const doneItems = sorted.filter(r => r.type === 'landing' && r.times && r.times.return);
+
+  function renderCard(r) {
+    if (r.type === 'landing') {
+      const isDone = !!(r.times && r.times.return);
+      const digCount = (r.diggingAttempts || []).length;
+      const digSummary = digCount > 0
+        ? '⛏ 穴掘り' + digCount + '回：' + r.diggingAttempts.map(a => a.n + '回目 ' + a.time).join(' / ') + '<br>'
+        : '';
+      const milk = r.milkCarton && r.milkCarton.placed
+        ? '🥛 牛パ設置済み（' + (r.milkCarton.tag || '-') + ' / ' + (r.milkCarton.date || '-') + '）<br>'
+        : '';
+      return `<div class="record-card ${isDone ? 'completed' : ''}">
+        <div class="record-head">
+          <span class="record-species">${r.species || '種類不明'}<span class="status-badge ${isDone ? 'done' : ''}">${isDone ? '完了（帰海済み）' : '調査中'}</span></span>
+          <span class="record-time">${r.date}</span>
+        </div>
+        <div class="record-info">
+          📍 ${r.beach} ${r.zone}<br>
+          🕐 上陸: ${r.times.landing||'--'} / 産卵: ${r.times.laying||'--'} / 帰海: ${r.times.return||'--'}<br>
+          ${digSummary}
+          ${milk}
+          ${r.inconel ? '🏷 インコネル: ' + r.inconel + (r.inconelNew?' (新規)':'') + '<br>' : ''}
+          ${r.pit ? '🔖 PIT: ' + r.pit + (r.pitNew?' (新規)':'') + '<br>' : ''}
+          ${r.length ? '📏 甲長: ' + r.length + 'cm / 甲幅: ' + r.width + 'cm<br>' : ''}
+          ${r.gps ? '📡 GPS: ' + r.gps.lat + ', ' + r.gps.lon : ''}
+        </div>
+      </div>`;
+    } else {
+      const total = hatchEggsTotal(r.eggs, r.detail);
+      const rate = hatchRateStr(r.eggs, r.detail);
+      return `<div class="record-card">
+        <div class="record-head">
+          <span class="record-species">${r.species||'種類不明'}<span class="record-type-badge">孵化</span></span>
+          <span class="record-time">${r.date}</span>
+        </div>
+        <div class="record-info">
+          📍 ${r.beach} ${r.zone}<br>
+          🥚 孵化卵殻数: ${r.eggs.shell||0}個 / 全卵数: ${total}個<br>
+          📊 孵化率: ${rate}<br>
+          ${r.nestGPS ? '📡 産卵巣GPS: ' + r.nestGPS : ''}
+        </div>
+      </div>`;
+    }
+  }
+
+  if (recordsViewMode === 'table') {
+    container.innerHTML = renderRecordsTable(activeItems, doneItems);
+    return;
+  }
+
+  let html = '';
+  if (activeItems.length > 0) {
+    html += '<div class="section-label">🟢 調査中・産卵記録</div>';
+    html += activeItems.map(renderCard).join('');
+  }
+  if (doneItems.length > 0) {
+    html += '<div class="section-label">⚪ 完了（帰海済み）</div>';
+    html += doneItems.map(renderCard).join('');
+  }
+  container.innerHTML = html;
+}
+
+// ===== 表形式一覧 =====
+function renderRecordsTable(activeItems, doneItems) {
+  const all = [...activeItems, ...doneItems];
+  if (all.length === 0) return '<div class="empty"><div class="e-icon">🐢</div>まだ記録がありません</div>';
+
+  const rows = all.map(r => {
+    if (r.type === 'landing') {
+      const isDone = !!(r.times && r.times.return);
+      const digCount = (r.diggingAttempts || []).length;
+      const milk = r.milkCarton && r.milkCarton.placed ? '✓' : '-';
+      return `<tr class="${isDone ? 'completed-row' : ''}">
+        <td><span class="table-status-pill ${isDone?'done':''}">${isDone ? '完了' : '調査中'}</span></td>
+        <td>${r.date || '-'}</td>
+        <td>上陸</td>
+        <td>${r.beach || '-'} ${r.zone || ''}</td>
+        <td>${r.species || '-'}</td>
+        <td>${r.inconel || '-'}</td>
+        <td>${r.pit || '-'}</td>
+        <td>${r.times?.landing || '-'}</td>
+        <td>${digCount}</td>
+        <td>${r.times?.laying || '-'}</td>
+        <td>${r.times?.covering || '-'}</td>
+        <td>${r.times?.return || '-'}</td>
+        <td>${milk}</td>
+        <td>${r.length || '-'}</td>
+        <td>${r.width || '-'}</td>
+      </tr>`;
+    } else {
+      const total = hatchEggsTotal(r.eggs, r.detail);
+      return `<tr>
+        <td><span class="table-status-pill">孵化</span></td>
+        <td>${r.date || '-'}</td>
+        <td>孵化</td>
+        <td>${r.beach || '-'} ${r.zone || ''}</td>
+        <td>${r.species || '-'}</td>
+        <td>${r.inconel || '-'}</td>
+        <td>${r.pit || '-'}</td>
+        <td colspan="7">孵化卵殻 ${r.eggs.shell || 0}個 / 全卵数 ${total}個</td>
+      </tr>`;
+    }
+  }).join('');
+
+  return `<div class="records-table-wrap"><table class="records-table">
+    <thead><tr>
+      <th>状態</th><th>日付</th><th>種別</th><th>浜/地区</th><th>種類</th>
+      <th>インコネル</th><th>PIT</th><th>上陸</th><th>穴掘り回数</th>
+      <th>産卵</th><th>穴埋め</th><th>帰海</th><th>牛パ</th><th>甲長</th><th>甲幅</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+function updateRecBadge() {
+  document.getElementById('rec-badge').textContent = records.length + ' 件';
+}
+
+// ===== 孵化卵集計ヘルパー =====
+function detailSumFromRecord(detail) {
+  if (!detail) return 0;
+  let sum = 0;
+  ['d1','d2','d3'].forEach(k => {
+    const d = detail[k] || {};
+    sum += (parseInt(d.pa)||0) + (parseInt(d.pd)||0) + (parseInt(d.na)||0) + (parseInt(d.nd)||0);
+  });
+  ['d4','d5'].forEach(k => {
+    const d = detail[k] || {};
+    sum += (parseInt(d.na)||0) + (parseInt(d.nd)||0);
+  });
+  return sum;
+}
+function hatchEggsTotal(eggs, detail) {
+  if (!eggs) return 0;
+  const base = ['shell','nestAlive','nestDead'].reduce((s, k) => s + (parseInt(eggs[k]) || 0), 0);
+  return base + detailSumFromRecord(detail);
+}
+function hatchRateStr(eggs, detail) {
+  const total = hatchEggsTotal(eggs, detail);
+  const shell = parseInt(eggs && eggs.shell) || 0;
+  return total > 0 ? ((shell / total) * 100).toFixed(1) + '%' : '--';
+}
+
+// ===== 本日の調査票を印刷/PDF出力 =====
+function printDailyReport() {
+  const targetDate = document.getElementById('l-date').value || new Date().toISOString().split('T')[0];
+  const todays = records.filter(r => r.date === targetDate);
+  if (todays.length === 0) { showToast('⚠ 本日（' + targetDate + '）の記録がありません'); return; }
+
+  const landings = todays.filter(r => r.type === 'landing');
+  const hatches = todays.filter(r => r.type === 'hatch');
+
+  function esc(v) { return (v == null ? '' : String(v)).replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function landingSheet(r, idx) {
+    const digRows = (r.diggingAttempts || []).length
+      ? r.diggingAttempts.map(a => a.n + '回目: ' + a.time + '（' + esc(a.tag) + '）').join(' ／ ')
+      : 'なし';
+    const defectList = ['lf','rf','lh','rh','shell','other']
+      .filter(k => r.defects && r.defects[k])
+      .map(k => ({lf:'左前足',rf:'右前足',lh:'左後足',rh:'右後足',shell:'甲羅損傷',other:'その他'}[k]))
+      .join('、') || 'なし';
+    const milk = r.milkCarton && r.milkCarton.placed
+      ? '設置済み（' + esc(r.milkCarton.tag || '-') + ' / ' + esc(r.milkCarton.date || '-') + '）'
+      : '未設置';
+
+    return `
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">上陸調査記録 No.${idx + 1}</div>
+        <div class="sheet-sub">${esc(targetDate)}　${esc(r.beach)} ${esc(r.zone)}</div>
+      </div>
+      <table class="sheet-table">
+        <tr><th>記録者</th><td>${esc(r.recorder)||'-'}</td><th>種類</th><td>${esc(r.species)||'-'}</td></tr>
+        <tr><th>上陸時刻</th><td>${esc(r.times.landing)||'-'}</td><th>帰海時刻</th><td>${esc(r.times.return)||'-'}</td></tr>
+        <tr><th>穴掘り記録</th><td colspan="3">${esc(digRows)}</td></tr>
+        <tr><th>産卵開始</th><td>${esc(r.times.laying)||'-'}</td><th>穴埋め</th><td>${esc(r.times.covering)||'-'}</td></tr>
+        <tr><th>インコネルNo.</th><td>${esc(r.inconel)||'-'}（${esc(r.inconelSite)||'-'}）${r.inconelNew?'新規':''}</td>
+            <th>PIT No.</th><td>${esc(r.pit)||'-'}（${esc(r.pitSite)||'-'}）${r.pitNew?'新規':''}</td></tr>
+        <tr><th>甲長</th><td>${esc(r.length)||'-'} cm</td><th>甲幅</th><td>${esc(r.width)||'-'} cm</td></tr>
+        <tr><th>部位の欠損</th><td colspan="3">${esc(defectList)}　${esc(r.defectNote)||''}</td></tr>
+        <tr><th>牛パ設置</th><td colspan="3">${milk}</td></tr>
+        <tr><th>GPS</th><td colspan="3">${r.gps ? esc(r.gps.lat)+', '+esc(r.gps.lon) : '-'}</td></tr>
+        <tr><th>備考</th><td colspan="3">${esc(r.memo)||''}</td></tr>
+      </table>
+    </div>`;
+  }
+
+  function hatchSheet(r, idx) {
+    const escapedCount = (parseInt(r.eggs.shell)||0) - ((parseInt(r.eggs.nestAlive)||0) + (parseInt(r.eggs.nestDead)||0));
+    const total = hatchEggsTotal(r.eggs, r.detail);
+    const rate = hatchRateStr(r.eggs, r.detail);
+    const d = r.detail || {};
+    const dv = (k, f) => (d[k] && d[k][f]) || 0;
+    return `
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">孵化調査記録 No.${idx + 1}</div>
+        <div class="sheet-sub">${esc(targetDate)}　${esc(r.beach)} ${esc(r.zone)}</div>
+      </div>
+      <table class="sheet-table">
+        <tr><th>記録者</th><td>${esc(r.recorder)||'-'}</td><th>種類</th><td>${esc(r.species)||'-'}</td></tr>
+        <tr><th>産卵確認日</th><td>${esc(r.layingDate)||'-'}</td><th>産卵推定日</th><td>${esc(r.estDate)||'-'}</td></tr>
+        <tr><th>インコネルNo.</th><td>${esc(r.inconel)||'-'}</td><th>PIT No.</th><td>${esc(r.pit)||'-'}</td></tr>
+        <tr><th>初脱出確認日</th><td>${esc(r.hatchDate)||'-'}</td><th>割り箸番号</th><td>${esc(r.chopstickNum)||'-'}</td></tr>
+        <tr><th>最終確認・発掘日</th><td>${esc(r.finalDate)||'-'}</td><th>経過日数</th><td>${(r.hatchDate && r.finalDate) ? Math.round((new Date(r.finalDate)-new Date(r.hatchDate))/86400000) + '日' : '-'}</td></tr>
+        <tr><th>孵化卵殻数</th><td>${r.eggs.shell||0}</td><th>脱出数</th><td>${escapedCount}</td></tr>
+        <tr><th>地中の幼体：生</th><td>${r.eggs.nestAlive||0}</td><th>地中の幼体：死</th><td>${r.eggs.nestDead||0}</td></tr>
+        <tr><th>全卵数</th><td>${total}</td><th>孵化率</th><td>${rate}</td></tr>
+        <tr><th>産卵巣GPS</th><td colspan="3">${esc(r.nestGPS)||'-'}</td></tr>
+        <tr><th>牛パ回収</th><td colspan="3">${(r.milk && (r.milk.date||r.milk.tag||r.milk.recorder)) ? '日付:'+esc(r.milk.date||'-')+' タグ:'+esc(r.milk.tag||'-')+' 調査者:'+esc(r.milk.recorder||'-') : '未回収'}</td></tr>
+        <tr><th>備考</th><td colspan="3">${esc(r.memo)||''}</td></tr>
+      </table>
+      <div class="sheet-sub" style="margin:10px 0 4px">詳細内訳（胚の発育段階別）</div>
+      <table class="sheet-table">
+        <tr><th></th><th>ピップ有・生</th><th>ピップ有・死</th><th>ピップ無・生</th><th>ピップ無・死</th></tr>
+        <tr><th>胚体≧卵黄</th><td>${dv('d1','pa')}</td><td>${dv('d1','pd')}</td><td>${dv('d1','na')}</td><td>${dv('d1','nd')}</td></tr>
+        <tr><th>胚体一部褐色</th><td>${dv('d2','pa')}</td><td>${dv('d2','pd')}</td><td>${dv('d2','na')}</td><td>${dv('d2','nd')}</td></tr>
+        <tr><th>胚体は無色</th><td>${dv('d3','pa')}</td><td>${dv('d3','pd')}</td><td>${dv('d3','na')}</td><td>${dv('d3','nd')}</td></tr>
+        <tr><th>胚体＜卵黄</th><td colspan="2">－</td><td>${dv('d4','na')}</td><td>${dv('d4','nd')}</td></tr>
+        <tr><th>胚体が見えない</th><td colspan="2">－</td><td>${dv('d5','na')}</td><td>${dv('d5','nd')}</td></tr>
+      </table>
+    </div>`;
+  }
+
+  const bodyHtml = [
+    `<div class="report-header">
+      <h1>屋久島ウミガメ調査票　${esc(targetDate)}</h1>
+      <p>上陸調査 ${landings.length}件　／　孵化調査 ${hatches.length}件</p>
+    </div>`,
+    ...landings.map(landingSheet),
+    ...hatches.map(hatchSheet)
+  ].join('');
+
+  const doc = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8">
+  <title>調査票_${targetDate}</title>
+  <style>
+    body { font-family: 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif; color:#1a1a1a; margin:0; padding:20px; background:#fff; }
+    .report-header { text-align:center; margin-bottom:20px; }
+    .report-header h1 { font-size:20px; margin:0 0 6px; }
+    .report-header p { font-size:13px; color:#555; margin:0; }
+    .print-bar { text-align:center; margin-bottom:16px; }
+    .print-bar button {
+      background:#2f8f4e; color:#fff; border:none; padding:10px 22px;
+      border-radius:8px; font-size:14px; font-weight:600; cursor:pointer;
+    }
+    .sheet { border:1px solid #999; border-radius:6px; padding:12px 14px; margin-bottom:16px; page-break-inside: avoid; }
+    .sheet-head { display:flex; justify-content:space-between; align-items:baseline; border-bottom:2px solid #2f8f4e; padding-bottom:6px; margin-bottom:8px; }
+    .sheet-title { font-size:15px; font-weight:700; color:#1f6b3a; }
+    .sheet-sub { font-size:12px; color:#666; }
+    .sheet-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .sheet-table th { background:#f2f7f3; text-align:left; padding:6px 8px; width:110px; border:1px solid #ddd; color:#444; font-weight:600; }
+    .sheet-table td { padding:6px 8px; border:1px solid #ddd; }
+    @media print {
+      .print-bar { display:none; }
+      body { padding:0; }
+    }
+  </style></head>
+  <body>
+    <div class="print-bar"><button onclick="window.print()">🖨 印刷 / PDFとして保存</button></div>
+    ${bodyHtml}
+  </body></html>`;
+
+  const win = window.open('', '_blank');
+  if (!win) { showToast('⚠ ポップアップがブロックされました。ブラウザの設定を確認してください'); return; }
+  win.document.write(doc);
+  win.document.close();
+}
+
+// ===== CSV EXPORT =====
+function exportCSV() {
+  if (records.length === 0) { showToast('記録がありません'); return; }
+  const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = [['種別','調査状態','日付','記録者','浜','地区','種類','上陸時刻','穴掘り回数','穴掘り詳細','産卵開始時刻','穴埋め時刻','帰海時刻','GPS緯度','GPS経度','インコネルNo','インコネル部位','インコネル新規','PITNo','PIT部位','PIT新規','甲長(cm)','甲幅(cm)','欠損:左前足','欠損:右前足','欠損:左後足','欠損:右後足','甲羅損傷','牛パ設置(上陸時)','牛パタグ番号(上陸時)','牛パ日付(上陸時)','産卵確認日','産卵推定日','初脱出確認日','割り箸番号','最終確認・発掘日','経過日数','牛パ回収日付','牛パ回収タグ','牛パ回収調査者','孵化卵殻数','地中幼体:生','地中幼体:死','胚体≧卵黄:ピップ有生','胚体≧卵黄:ピップ有死','胚体≧卵黄:ピップ無生','胚体≧卵黄:ピップ無死','胚体一部褐色:ピップ有生','胚体一部褐色:ピップ有死','胚体一部褐色:ピップ無生','胚体一部褐色:ピップ無死','胚体無色:ピップ有生','胚体無色:ピップ有死','胚体無色:ピップ無生','胚体無色:ピップ無死','胚体<卵黄:生','胚体<卵黄:死','胚体見えない:生','胚体見えない:死','全卵数','孵化率','備考'].map(esc).join(',')];
+  records.forEach(r => {
+    if (r.type === 'landing') {
+      const isDone = !!(r.times && r.times.return);
+      const digCount = (r.diggingAttempts || []).length;
+      const digDetail = (r.diggingAttempts || []).map(a => a.n + '回目:' + a.time + '(' + a.tag + ')').join(' / ');
+      rows.push(['上陸', isDone ? '完了' : '調査中', r.date, r.recorder, r.beach, r.zone, r.species,
+        r.times.landing, digCount, digDetail, r.times.laying, r.times.covering, r.times.return,
+        r.gps ? r.gps.lat : '', r.gps ? r.gps.lon : '',
+        r.inconel, r.inconelSite, r.inconelNew?'新規':'確認',
+        r.pit, r.pitSite, r.pitNew?'新規':'確認',
+        r.length, r.width,
+        r.defects?.lf?'○':'', r.defects?.rf?'○':'', r.defects?.lh?'○':'', r.defects?.rh?'○':'', r.defects?.shell?'○':'',
+        r.milkCarton?.placed ? '設置済み' : '', r.milkCarton?.tag || '', r.milkCarton?.date || '',
+        '','','','','','','','','','','','','','','','','','','','','','', r.memo].map(esc).join(','));
+    } else {
+      const t = hatchEggsTotal(r.eggs, r.detail);
+      const rt = hatchRateStr(r.eggs, r.detail);
+      const dd = r.detail || {};
+      const dv = (k, f) => (dd[k] && dd[k][f]) || 0;
+      const elapsed = (r.hatchDate && r.finalDate) ? Math.round((new Date(r.finalDate)-new Date(r.hatchDate))/86400000) : '';
+      rows.push(['孵化', '-', r.date, r.recorder, r.beach, r.zone, r.species,
+        '','','','','','',
+        '','',
+        r.inconel,'','',r.pit,'','',
+        '','',
+        '','','','','',
+        '','','',
+        r.layingDate, r.estDate, r.hatchDate, r.chopstickNum, r.finalDate, elapsed,
+        r.milk?.date||'', r.milk?.tag||'', r.milk?.recorder||'',
+        r.eggs.shell, r.eggs.nestAlive, r.eggs.nestDead,
+        dv('d1','pa'), dv('d1','pd'), dv('d1','na'), dv('d1','nd'),
+        dv('d2','pa'), dv('d2','pd'), dv('d2','na'), dv('d2','nd'),
+        dv('d3','pa'), dv('d3','pd'), dv('d3','na'), dv('d3','nd'),
+        dv('d4','na'), dv('d4','nd'),
+        dv('d5','na'), dv('d5','nd'),
+        t, rt, r.memo].map(esc).join(','));
+    }
+  });
+  const csv = '\uFEFF' + rows.join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'umigame_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+  showToast('📥 CSVを出力しました');
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== WAKE LOCK（画面常時ON）=====
+let wakeLock = null;
+async function requestWakeLock() {
+  if ('wakeLock' in navigator) {
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      showToast('📱 画面常時ONモード有効');
+    } catch(e) {}
+  }
+}
+document.addEventListener('visibilitychange', async () => {
+  if (wakeLock !== null && document.visibilityState === 'visible') {
+    try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+  }
+});
+
+// ===== 音声フィードバック =====
+function speak(text) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP';
+  u.rate = 1.1;
+  u.volume = 1.0;
+  window.speechSynthesis.speak(u);
+}
+
+// ===== VOICE =====
+function initSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    document.getElementById('mic-btn').style.opacity = '.4';
+    const hb = document.getElementById('hatch-mic-btn'); if (hb) hb.style.opacity = '.4';
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = 'ja-JP';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.onresult = e => {
+    const text = e.results[0][0].transcript;
+    if (micContext === 'hatch') {
+      document.getElementById('hatch-transcript').textContent = '「' + text + '」';
+      parseHatchVoice(text);
+    } else {
+      document.getElementById('transcript').textContent = '「' + text + '」';
+      parseVoice(text);
+    }
+    isListening = false; updateMicBtn();
+  };
+  recognition.onend = () => { isListening = false; updateMicBtn(); };
+  recognition.onerror = (e) => {
+    isListening = false; updateMicBtn();
+    const msg = e.error === 'no-speech' ? '音声が検出されませんでした' : '音声認識エラー。もう一度お試しください';
+    const el = micContext === 'hatch' ? document.getElementById('hatch-transcript') : document.getElementById('transcript');
+    if (el) el.textContent = msg;
+  };
+
+  // ===== イヤホンボタン対応 =====
+  // メディアキー（再生/停止ボタン）でマイクON/OFF（最後に使ったページのマイクを起動）
+  navigator.mediaSession.setActionHandler('play', () => { if (!isListening) toggleMic(); });
+  navigator.mediaSession.setActionHandler('pause', () => { if (isListening) toggleMic(); });
+
+  // キーボードのMediaPlayPause（有線イヤホンのボタン）
+  document.addEventListener('keydown', e => {
+    if (e.code === 'MediaPlayPause' || e.key === 'MediaPlayPause') {
+      e.preventDefault();
+      toggleMic();
+    }
+  });
+
+  // 画面常時ONを要求
+  requestWakeLock();
+}
+
+function toggleMic(context) {
+  if (context) micContext = context;
+  if (!recognition) return;
+  const transcriptEl = micContext === 'hatch' ? document.getElementById('hatch-transcript') : document.getElementById('transcript');
+  if (isListening) {
+    recognition.stop();
+    isListening = false;
+    updateMicBtn();
+    speak('停止');
+  } else {
+    try {
+      recognition.start();
+      isListening = true;
+      updateMicBtn();
+      if (transcriptEl) transcriptEl.textContent = '🎤 聞いています...';
+      speak('どうぞ');
+    } catch(e) {
+      // 既に起動中の場合は一旦止めてから再起動
+      recognition.stop();
+      setTimeout(() => {
+        recognition.start();
+        isListening = true;
+        updateMicBtn();
+        speak('どうぞ');
+      }, 300);
+    }
+  }
+}
+
+function updateMicBtn() {
+  const isHatch = micContext === 'hatch';
+  const btn = document.getElementById(isHatch ? 'hatch-mic-btn' : 'mic-btn');
+  const lbl = document.getElementById(isHatch ? 'hatch-mic-label' : 'mic-label');
+  const ico = document.getElementById(isHatch ? 'hatch-mic-icon' : 'mic-icon');
+  if (!btn) return;
+  if (isListening) {
+    btn.classList.add('listening');
+    lbl.textContent = 'イヤホンボタンで停止';
+    ico.textContent = '⏹';
+  } else {
+    btn.classList.remove('listening');
+    lbl.textContent = 'イヤホンボタンでON／タップでも起動';
+    ico.textContent = '🎤';
+  }
+}
+
+// ===== 番号（音声）→数値変換（「1番」「三番」どちらも対応） =====
+const KANJI_NUM = {'〇':0,'零':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
+function kanjiToNumber(s) {
+  if (/^[0-9]+$/.test(s)) return parseInt(s, 10);
+  const tenIdx = s.indexOf('十');
+  if (tenIdx >= 0) {
+    const before = s.slice(0, tenIdx);
+    const after = s.slice(tenIdx + 1);
+    const tens = before ? (KANJI_NUM[before] || 1) : 1;
+    const ones = after ? (KANJI_NUM[after] || 0) : 0;
+    return tens * 10 + ones;
+  }
+  return KANJI_NUM[s] !== undefined ? KANJI_NUM[s] : NaN;
+}
+
+function parseVoice(text) {
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+
+  // 個体番号での切り替え（例：「1番の亀」「3番」「五番」）
+  const numMatch = text.match(/([0-9〇零一二三四五六七八九十]+)\s*番/);
+  if (numMatch) {
+    const n = kanjiToNumber(numMatch[1]);
+    if (!isNaN(n)) {
+      const target = activeSessions.find(s => s.seq === n);
+      if (target) {
+        if (target.id !== currentSessionId) {
+          switchSession(target.id);
+        }
+      } else {
+        showToast('⚠ ' + n + '番の個体が見つかりません');
+        speak(n + '番の個体は見つかりません');
+      }
+    }
+  }
+
+  // インコネルタグ番号での切り替え（例：「A12345 穴埋め 今の時間」）
+  const inconelMatch = text.match(/インコネル(?:タグ)?[はが番号]*\s*([A-Za-z0-9]+)/);
+  if (inconelMatch) {
+    const tagVal = inconelMatch[1];
+    const target = activeSessions.find(s => s.inconel && s.inconel.toUpperCase() === tagVal.toUpperCase());
+    if (target) {
+      if (target.id !== currentSessionId) {
+        switchSession(target.id);
+        showToast('🏷 インコネル ' + tagVal + ' の個体に切り替えました');
+        speak('インコネル ' + tagVal + 'の個体に切り替えました');
+      }
+    }
+  }
+
+  // 種類
+  if (/アカウミガメ/.test(text)) {
+    document.querySelectorAll('#species-group .radio-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('#species-group .radio-btn')[0].classList.add('active');
+    document.getElementById('l-species').value = 'アカウミガメ';
+    flashField('species-group', '種類', 'アカウミガメ');
+  }
+  if (/アオウミガメ/.test(text)) {
+    document.querySelectorAll('#species-group .radio-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('#species-group .radio-btn')[1].classList.add('active');
+    document.getElementById('l-species').value = 'アオウミガメ';
+    flashField('species-group', '種類', 'アオウミガメ');
+  }
+
+  // 浜・地区
+  if (/前浜/.test(text)) { document.getElementById('l-beach').value = '前浜'; updateZone(); flashField('l-beach', '浜', '前浜'); }
+  if (/いなか浜/.test(text)) { document.getElementById('l-beach').value = 'いなか浜'; updateZone(); flashField('l-beach', '浜', 'いなか浜'); }
+  ['F地区','E地区','川口','A地区','B地区','C1','C2','D地区'].forEach(z => {
+    if (text.includes(z)) { document.getElementById('l-zone').value = z; flashField('l-zone', '地区', z); }
+  });
+
+  // 穴掘り（複数回対応：言うたびに新しい回として追加）
+  if (/穴掘り|あなほり/.test(text)) {
+    addDiggingAttempt();
+  }
+
+  // 牛パ設置
+  if (/牛パ|牛乳パック|ぎゅうぱ/.test(text) && /設置|入れた|置いた|オーケー|ＯＫ|ok/i.test(text)) {
+    const cb = document.getElementById('milk-carton');
+    if (!cb.checked) {
+      cb.checked = true;
+      const box = document.getElementById('milk-box');
+      box.style.background = 'var(--green)'; box.style.borderColor = 'var(--green)';
+      box.textContent = '✓'; box.style.color = '#0a0f0d'; box.style.fontWeight = '700';
+      updateMilkPreview();
+      showToast('🥛 牛パ設置を記録しました');
+      speak('牛パ設置、記録しました');
+      flashField('milk-box', '牛パ設置', 'チェック済み');
+    }
+  }
+
+  // 時刻（「今の時間」「現在時刻」）※穴掘りはここでは扱わない（上で複数回対応済み）
+  const isNow = /今の時間|現在時刻|いまの時間|今時間/.test(text);
+  if (isNow && !/穴掘り|あなほり/.test(text)) {
+    const map = [
+      {kw:/上陸/, id:'t-landing', label:'上陸'},
+      {kw:/産卵|さんらん/, id:'t-laying', label:'産卵', gps:true},
+      {kw:/穴埋め|あなうめ/, id:'t-covering', label:'穴埋め'},
+      {kw:/帰海|きかい|かいき/, id:'t-return', label:'帰海'}
+    ];
+    let hit = false;
+    let hitName = '';
+    map.forEach(m => {
+      if (m.kw.test(text)) {
+        document.getElementById(m.id).value = hhmm;
+        if (m.gps) getGPS();
+        hit = true;
+        hitName = m.label;
+        flashField(m.id, m.label, hhmm);
+      }
+    });
+    if (!hit) { document.getElementById('t-landing').value = hhmm; hitName = '上陸'; flashField('t-landing', '上陸', hhmm); }
+    showToast('🕐 ' + hhmm + ' を記録');
+    speak(hitName + '、' + hhmm + '、記録しました');
+  }
+
+  // タグ番号
+  const pitMatch = text.match(/ピット(?:タグ)?[はが番号]*\s*([0-9A-Za-z]+)/);
+  if (pitMatch) {
+    document.getElementById('l-pit').value = pitMatch[1];
+    showToast('PIT: ' + pitMatch[1]); speak('PITタグ、' + pitMatch[1] + '、記録しました');
+    flashField('l-pit', 'PITタグ', pitMatch[1]);
+  }
+  // インコネル番号をこの個体のタグとして記録（新規個体の場合、または上で切り替え済みの個体の更新）
+  if (inconelMatch) {
+    document.getElementById('l-inconel').value = inconelMatch[1];
+    updateMilkPreview();
+    showToast('インコネル: ' + inconelMatch[1]); speak('インコネル、' + inconelMatch[1] + '、記録しました');
+    flashField('l-inconel', 'インコネル', inconelMatch[1]);
+  }
+
+  // 計測
+  const lenMatch = text.match(/甲長\s*([0-9.]+)/);
+  if (lenMatch) { document.getElementById('l-length').value = lenMatch[1]; speak('甲長、' + lenMatch[1] + 'センチ'); flashField('l-length', '甲長', lenMatch[1] + 'cm'); }
+  const widMatch = text.match(/甲幅\s*([0-9.]+)/);
+  if (widMatch) { document.getElementById('l-width').value = widMatch[1]; speak('甲幅、' + widMatch[1] + 'センチ'); flashField('l-width', '甲幅', widMatch[1] + 'cm'); }
+}
+
+// ===== 孵化調査用 音声解析 =====
+function parseHatchVoice(text) {
+  // 巣番号での切り替え（例：「1番の巣」「3番」）
+  const numMatch = text.match(/([0-9〇零一二三四五六七八九十]+)\s*番/);
+  if (numMatch) {
+    const n = kanjiToNumber(numMatch[1]);
+    if (!isNaN(n)) {
+      const target = activeNests.find(s => s.seq === n);
+      if (target) {
+        if (target.id !== currentNestId) switchNestSession(target.id);
+      } else {
+        showToast('⚠ ' + n + '番の巣が見つかりません');
+        speak(n + '番の巣は見つかりません');
+      }
+    }
+  }
+
+  // インコネルタグ番号での切り替え・記録
+  const inconelMatch = text.match(/インコネル(?:タグ)?[はが番号]*\s*([A-Za-z0-9]+)/);
+  if (inconelMatch) {
+    const tagVal = inconelMatch[1];
+    const target = activeNests.find(s => s.inconel && s.inconel.toUpperCase() === tagVal.toUpperCase());
+    if (target && target.id !== currentNestId) {
+      switchNestSession(target.id);
+      showToast('🏷 インコネル ' + tagVal + ' の巣に切り替えました');
+      speak('インコネル ' + tagVal + 'の巣に切り替えました');
+    }
+  }
+
+  // 種類
+  if (/アカウミガメ/.test(text)) {
+    document.querySelectorAll('#h-species-group .radio-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('#h-species-group .radio-btn')[0].classList.add('active');
+    document.getElementById('h-species').value = 'アカウミガメ';
+    flashFieldHatch('h-species-group', '種類', 'アカウミガメ');
+  }
+  if (/アオウミガメ/.test(text)) {
+    document.querySelectorAll('#h-species-group .radio-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('#h-species-group .radio-btn')[1].classList.add('active');
+    document.getElementById('h-species').value = 'アオウミガメ';
+    flashFieldHatch('h-species-group', '種類', 'アオウミガメ');
+  }
+
+  // 浜・地区
+  if (/前浜/.test(text)) { document.getElementById('h-beach').value = '前浜'; updateHatchZone(); flashFieldHatch('h-beach', '浜', '前浜'); }
+  if (/いなか浜/.test(text)) { document.getElementById('h-beach').value = 'いなか浜'; updateHatchZone(); flashFieldHatch('h-beach', '浜', 'いなか浜'); }
+  ['F地区','E地区','川口','A地区','B地区','C1','C2','D地区'].forEach(z => {
+    if (text.includes(z)) { document.getElementById('h-zone').value = z; flashFieldHatch('h-zone', '地区', z); }
+  });
+
+  // PITタグ
+  const pitMatch = text.match(/ピット(?:タグ)?[はが番号]*\s*([0-9A-Za-z]+)/);
+  if (pitMatch) {
+    document.getElementById('h-pit').value = pitMatch[1];
+    showToast('PIT: ' + pitMatch[1]); speak('PITタグ、' + pitMatch[1] + '、記録しました');
+    flashFieldHatch('h-pit', 'PITタグ', pitMatch[1]);
+  }
+  if (inconelMatch) {
+    document.getElementById('h-inconel').value = inconelMatch[1];
+    showToast('インコネル: ' + inconelMatch[1]); speak('インコネル、' + inconelMatch[1] + '、記録しました');
+    flashFieldHatch('h-inconel', 'インコネル', inconelMatch[1]);
+  }
+
+  // 現在地
+  if (/現在地|げんざいち/.test(text)) {
+    getHatchGPS();
+  }
+
+  // 卵の数（孵化卵殻・地中の幼体）
+  const eggPatterns = [
+    { kw: /孵化卵殻|ふからんかく/, id: 'egg-shell', label: '孵化卵殻数' },
+    { kw: /地中.*(生存|生きて|せいぞん)|地中.*生/, id: 'egg-nest-alive', label: '地中の幼体：生' },
+    { kw: /地中.*(死亡|死んで|しぼう)|地中.*死/, id: 'egg-nest-dead', label: '地中の幼体：死' }
+  ];
+  eggPatterns.forEach(p => {
+    if (p.kw.test(text)) {
+      const numM = text.match(/([0-9]+)/);
+      if (numM) {
+        document.getElementById(p.id).value = numM[1];
+        calcHatch();
+        showToast(p.label + '：' + numM[1] + '個');
+        speak(p.label + '、' + numM[1] + '個、記録しました');
+        flashFieldHatch(p.id, p.label, numM[1] + '個');
+      }
+    }
+  });
+
+  // 詳細内訳（胚の発育段階：胚体≧卵黄／一部褐色／無色／胚体＜卵黄／見えない）
+  // 「[段階] [ピップ有/後 or ピップ無/前（省略可）] [生/死（省略可）] [数字]」の形で認識
+  const isPipYes = /ピップ.*(有|後)/.test(text);
+  const isPipNo = /ピップ.*(無|前|なし)/.test(text);
+  const saidAlive = /(生存|生きて|せいぞん)/.test(text);
+  const saidDead = /(死亡|死んで|しぼう|死)/.test(text);
+
+  const detailCategories = [
+    { kw: /卵黄.*(以上|超え|多い)|胚体.*卵黄.*以上/, key: 'd1', label: '胚体≧卵黄', hasPip: true },
+    { kw: /一部.*褐色|褐色/, key: 'd2', label: '胚体の一部が褐色', hasPip: true },
+    { kw: /無色/, key: 'd3', label: '胚体は無色', hasPip: true },
+    { kw: /卵黄.*(未満|より小さ|より少な)|胚体.*(小さい|少ない)/, key: 'd4', label: '胚体＜卵黄', hasPip: false },
+    { kw: /生卵|ゆで卵|見えない/, key: 'd5', label: '胚体が見えない', hasPip: false }
+  ];
+  detailCategories.forEach(cat => {
+    if (cat.kw.test(text)) {
+      const numM = text.match(/([0-9]+)/);
+      if (!numM) return;
+      let fieldSuffix;
+      if (cat.hasPip) {
+        const pip = isPipNo ? 'n' : 'p'; // 省略時はピップ有(p)扱い
+        const alive = saidAlive ? 'a' : 'd'; // 省略時は死(d)扱い
+        fieldSuffix = pip + alive;
+      } else {
+        fieldSuffix = saidAlive ? 'na' : 'nd';
+      }
+      const id = 'detail-' + cat.key.slice(1) + '-' + fieldSuffix;
+      document.getElementById(id).value = numM[1];
+      calcHatch();
+      const pipLabel = cat.hasPip ? (isPipNo ? 'ピップ無・' : 'ピップ有・') : '';
+      const lifeLabel = saidAlive ? '生' : '死';
+      showToast(cat.label + '（' + pipLabel + lifeLabel + '）：' + numM[1] + '個');
+      speak(cat.label + '、' + pipLabel + lifeLabel + '、' + numM[1] + '個、記録しました');
+      flashFieldHatch(id, cat.label, numM[1] + '個');
+    }
+  });
+
+  // アルビノ・奇形など特記事項を備考へ自動追記
+  if (/アルビノ|奇形/.test(text)) {
+    const memo = document.getElementById('h-memo');
+    const prefix = memo.value && !memo.value.endsWith('\n') ? memo.value + '\n' : memo.value;
+    memo.value = prefix + text;
+    showToast('📝 備考に追記しました：' + text);
+    speak('備考に記録しました');
+    flashFieldHatch('h-memo', '備考', text);
+  }
+
+  // 牛パ回収記録（発掘時に発見）
+  if (/牛パ/.test(text)) {
+    const dateM = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+    if (dateM) {
+      const year = (document.getElementById('h-date').value || new Date().toISOString()).slice(0,4);
+      const mm = dateM[1].padStart(2,'0');
+      const dd = dateM[2].padStart(2,'0');
+      const iso = year + '-' + mm + '-' + dd;
+      document.getElementById('h-milk-date').value = iso;
+      flashFieldHatch('h-milk-date', '牛パの日付', iso);
+    }
+    if (inconelMatch) {
+      document.getElementById('h-milk-tag').value = inconelMatch[1];
+      flashFieldHatch('h-milk-tag', '牛パのタグ番号', inconelMatch[1]);
+    }
+    const recorderM = text.match(/調査者\s*([^\s、。]+)/);
+    if (recorderM) {
+      document.getElementById('h-milk-recorder').value = recorderM[1];
+      flashFieldHatch('h-milk-recorder', '牛パの調査者', recorderM[1]);
+    }
+    showToast('🥛 牛パの情報を記録しました');
+    speak('牛パの情報を記録しました');
+    autosaveNestImmediate();
+  }
+
+  // 初脱出確認日（割り箸の日付）・割り箸番号
+  if (/初脱出|割り箸/.test(text)) {
+    const dateM = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+    if (dateM) {
+      const year = (document.getElementById('h-date').value || new Date().toISOString()).slice(0,4);
+      const iso = year + '-' + dateM[1].padStart(2,'0') + '-' + dateM[2].padStart(2,'0');
+      document.getElementById('h-hatch-date').value = iso;
+      calcHatch();
+      flashFieldHatch('h-hatch-date', '初脱出確認日', iso);
+    }
+    const numM2 = text.match(/割り箸\D*([0-9]+)/);
+    if (numM2) {
+      document.getElementById('h-chopstick-num').value = numM2[1] + '番';
+      flashFieldHatch('h-chopstick-num', '割り箸番号', numM2[1] + '番');
+    }
+  }
+
+  // ハッチアウト状況（チェック項目）
+  if (/捕食/.test(text)) { checkHatchStatus('hc-predated', '捕食被害'); }
+  if (/流失/.test(text)) { checkHatchStatus('hc-washed', '波による流失'); }
+  if (/孵化なし/.test(text)) { checkHatchStatus('hc-none', '孵化なし'); }
+
+  // 今日の日付を最終確認・発掘日にセット
+  if (/今日|きょう/.test(text) && /発掘|さいしゅう|最終/.test(text)) {
+    const todayStr = new Date().toISOString().split('T')[0];
+    document.getElementById('h-final-date').value = todayStr;
+    flashFieldHatch('h-final-date', '最終確認・発掘日', todayStr);
+  }
+}
+
+function checkHatchStatus(id, label) {
+  const cb = document.getElementById(id);
+  if (!cb.checked) {
+    cb.checked = true;
+    const l = cb.closest('.check-item');
+    if (l) l.classList.add('checked');
+    flashFieldHatch(id, 'ハッチアウト状況', label);
+    showToast('✓ ' + label);
+    speak(label + '、記録しました');
+  }
+}
+</script>
+</body>
+</html>
